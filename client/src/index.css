@@ -1,0 +1,110 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root { color-scheme: dark; }
+  html {
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+  body {
+    @apply bg-wash text-ink font-sans antialiased;
+    min-height: 100vh;
+    overflow-x: clip;
+  }
+  h1, h2, h3, h4 { @apply font-display tracking-[-0.015em]; }
+  :focus-visible { @apply outline-none ring-2 ring-leaf ring-offset-2 ring-offset-wash rounded-md; }
+  ::selection { background: #4C0519; color: #FBF3F5; }
+  img { @apply select-none; }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .btn-primary { @apply btn bg-leaf text-white hover:bg-leaf-600; }
+  .btn-dark { @apply btn bg-ink text-wash hover:bg-leaf-700; }
+  .btn-ghost { @apply btn border border-ink/15 bg-surface text-ink hover:border-leaf hover:text-leaf-700; }
+  .btn-danger { @apply btn bg-clay text-white hover:opacity-90; }
+  .field {
+    @apply w-full rounded-xl border border-ink/12 bg-surface px-4 py-2.5 text-sm text-ink placeholder:text-muted/60
+           focus:border-leaf focus:outline-none focus:ring-2 focus:ring-leaf/25;
+  }
+  .label { @apply mb-1.5 block text-sm font-medium text-ink; }
+  .card { @apply rounded-xl2 border border-ink/10 bg-surface shadow-soft; }
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium; }
+  .wrap { @apply mx-auto w-full max-w-[1600px] px-4 sm:px-8 lg:px-12 xl:px-16; }
+  .wrap-tight { @apply mx-auto w-full max-w-[1180px] px-4 sm:px-8 lg:px-12; }
+  .bleed { @apply relative left-1/2 right-1/2 -mx-[50vw] w-screen; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  html { scroll-behavior: auto; }
+}
+
+/* thin scrollbar for horizontal rails */
+.rail::-webkit-scrollbar { height: 6px; }
+.rail::-webkit-scrollbar-thumb { background: #4C1324; border-radius: 99px; }
+
+@layer utilities {
+  .glass { background: rgba(12, 6, 9, .86); backdrop-filter: saturate(1.4) blur(14px); }
+  .glass-dark { background: rgba(28, 7, 15, .65); backdrop-filter: blur(10px); }
+  .text-balance { text-wrap: balance; }
+}
+
+/* one orchestrated entrance on the hero, nothing else animates on load */
+@keyframes riseIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.rise { animation: riseIn .7s cubic-bezier(.16,1,.3,1) both; }
+.rise-1 { animation-delay: .05s; }
+.rise-2 { animation-delay: .15s; }
+.rise-3 { animation-delay: .25s; }
+.rise-4 { animation-delay: .35s; }
+
+/* ---- Animated aurora background for the cash-on-delivery band ---- */
+.aurora { position: absolute; inset: -20%; filter: blur(60px); opacity: .55; }
+.aurora span {
+  position: absolute;
+  border-radius: 9999px;
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+.aurora span:nth-child(1) {
+  width: 46%; aspect-ratio: 1; left: 4%; top: 6%;
+  background: radial-gradient(circle, #9F1239 0%, rgba(159,18,57,0) 70%);
+  animation: drift-a 17s ease-in-out infinite;
+}
+.aurora span:nth-child(2) {
+  width: 52%; aspect-ratio: 1; right: 2%; top: 22%;
+  background: radial-gradient(circle, #4C0519 0%, rgba(76,5,25,0) 70%);
+  animation: drift-b 22s ease-in-out infinite;
+}
+.aurora span:nth-child(3) {
+  width: 40%; aspect-ratio: 1; left: 32%; bottom: 0%;
+  background: radial-gradient(circle, #BE123C 0%, rgba(190,18,60,0) 70%);
+  animation: drift-c 19s ease-in-out infinite;
+}
+
+@keyframes drift-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50%      { transform: translate3d(18%, 12%, 0) scale(1.18); }
+}
+@keyframes drift-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.1); }
+  50%      { transform: translate3d(-20%, 16%, 0) scale(.9); }
+}
+@keyframes drift-c {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(.95); }
+  50%      { transform: translate3d(12%, -18%, 0) scale(1.25); }
+}
+
+/* fine grain so the gradients do not band on cheap panels */
+.grain::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora span { animation: none !important; }
+}

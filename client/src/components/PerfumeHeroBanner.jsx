@@ -1,0 +1,1445 @@
+import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Cloud,
+  Grip,
+  Leaf,
+  Package,
+  Truck,
+  Heart,
+  X,
+  ArrowRight,
+  Sparkles
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import { useCart } from '@/context/CartContext';
+import { useAuth } from '@/context/AuthContext';
+import { taka } from '@/lib/format';
+import './perfumeHero.css';
+
+const FREE_SHIPPING_GOAL = 2000;
+const WISHLIST_KEY = 'am_perfume_wishlist';
+
+const THEMES = {
+  Glacier: {
+    bgA: '#9AA8BD', bgB: '#E2E8F1', bgDeep: '#6F7F99', glow: '#F2F6FB',
+    ink: '#1E2A44', sub: '#3E4E6A', esp: '#1E2A44', gold: '#A9C3E6',
+    burnt: '#5E7690', tip: '#7FA6D6', pale: '#EEF2F8', sh: '#1E2A44',
+    disc: '#EAF0F7', keyInk: '#1E2A44', hexS: '#1E2A44'
+  },
+  Aqua: {
+    bgA: '#7DB4D6', bgB: '#DDEFF8', bgDeep: '#4C8DB8', glow: '#F0FAFF',
+    ink: '#12304A', sub: '#2D5470', esp: '#12304A', gold: '#6FE0DE',
+    burnt: '#1E6E74', tip: '#3CC1C0', pale: '#EAF6FC', sh: '#12304A',
+    disc: '#E6F4FA', keyInk: '#12304A', hexS: '#12304A'
+  },
+  Olive: {
+    bgA: '#BFAF78', bgB: '#EFE6C6', bgDeep: '#9A8A50', glow: '#FBF6E2',
+    ink: '#33300F', sub: '#57532A', esp: '#33300F', gold: '#D9D08A',
+    burnt: '#5F6A2E', tip: '#A3B04E', pale: '#F8F3DE', sh: '#3D3510',
+    disc: '#F3EEDB', keyInk: '#33300F', hexS: '#33300F'
+  },
+  Volt: {
+    bgA: '#2B2D2A', bgB: '#4A4D47', bgDeep: '#1A1B19', glow: '#5E625A',
+    ink: '#F1F0E6', sub: '#B9BBAE', esp: '#1E1E1E', gold: '#C8F04A',
+    burnt: '#C8F04A', tip: '#C8F04A', pale: '#E4F5A8', sh: '#000000',
+    disc: '#ECEDE6', keyInk: '#1E1E1E', hexS: '#C8F04A'
+  },
+  Sandstone: {
+    bgA: '#D2A47A', bgB: '#F4DEC4', bgDeep: '#B07E52', glow: '#FFF0DE',
+    ink: '#3B2416', sub: '#6A4630', esp: '#3B2416', gold: '#E8BE8C',
+    burnt: '#7A4A2A', tip: '#C98A55', pale: '#FBEBDA', sh: '#5A3418',
+    disc: '#F6ECE2', keyInk: '#3B2416', hexS: '#3B2416'
+  },
+  Burgundy: {
+    bgA: '#B5586B', bgB: '#EDB5C0', bgDeep: '#8E3446', glow: '#F8DDE3',
+    ink: '#3A0E18', sub: '#5E2232', esp: '#3A0E18', gold: '#F3C3C8',
+    burnt: '#6E1F2E', tip: '#D9707F', pale: '#F6DCE1', sh: '#4A0E1C',
+    disc: '#F6E8EB', keyInk: '#3A0E18', hexS: '#3A0E18'
+  },
+  Coral: {
+    bgA: '#E9705F', bgB: '#FCCBC0', bgDeep: '#C94A3C', glow: '#FFE4DC',
+    ink: '#4A1410', sub: '#7A2C24', esp: '#4A1410', gold: '#FF9C88',
+    burnt: '#B8322A', tip: '#FF6F5B', pale: '#FDE3DC', sh: '#7A1E14',
+    disc: '#FAEAE6', keyInk: '#4A1410', hexS: '#4A1410'
+  },
+  Rose: {
+    bgA: '#E99CB1', bgB: '#FBDDE6', bgDeep: '#CC6F8A', glow: '#FFF0F4',
+    ink: '#4A1626', sub: '#7A3A4E', esp: '#4A1626', gold: '#F7A9BE',
+    burnt: '#D0607A', tip: '#E57D98', pale: '#FDEAF0', sh: '#6E2238',
+    disc: '#FBEFF3', keyInk: '#4A1626', hexS: '#4A1626'
+  },
+  Ember: {
+    bgA: '#EC8961', bgB: '#FBCDAA', bgDeep: '#CD5C34', glow: '#FFE2C8',
+    ink: '#2A1A14', sub: '#5A3426', esp: '#3A1D0E', gold: '#F6A35C',
+    burnt: '#C2461A', tip: '#FF8A3C', pale: '#FCE4D4', sh: '#78280E',
+    disc: '#F4E9E2', keyInk: '#2A1A14', hexS: '#3A1D0E'
+  },
+  Lavender: {
+    bgA: '#AA97DD', bgB: '#E8DFF8', bgDeep: '#8670C4', glow: '#F6F1FF',
+    ink: '#2A1E52', sub: '#4C3E7A', esp: '#2A1E52', gold: '#C9B8F2',
+    burnt: '#6A4FB8', tip: '#9A80E0', pale: '#F1ECFC', sh: '#2A1E52',
+    disc: '#F1ECFA', keyInk: '#2A1E52', hexS: '#2A1E52'
+  },
+  Navy: {
+    bgA: '#22305E', bgB: '#3E5191', bgDeep: '#141D3E', glow: '#5468A8',
+    ink: '#F4EFE2', sub: '#B9C0D8', esp: '#1D2C5A', gold: '#F4C430',
+    burnt: '#F4C430', tip: '#F4C430', pale: '#F4D35E', sh: '#05091A',
+    disc: '#E9ECF4', keyInk: '#1D2C5A', hexS: '#F4C430'
+  },
+  Panda: {
+    bgA: '#A9A9A9', bgB: '#EFEFEF', bgDeep: '#858585', glow: '#FFFFFF',
+    ink: '#151515', sub: '#444444', esp: '#151515', gold: '#E6E6E6',
+    burnt: '#151515', tip: '#5A5A5A', pale: '#F4F4F4', sh: '#111111',
+    disc: '#F2F2F2', keyInk: '#151515', hexS: '#151515'
+  }
+};
+
+const PERFUMES = [
+  {
+    num: '01',
+    name: 'Frost Iris',
+    slug: 'frost-iris',
+    theme: 'Glacier',
+    concentration: '28% EDP',
+    unit: '50 ml',
+    price: 3850,
+    isNew: false,
+    image: '/images/perfume_hero_noir_1796572568246.jpg',
+    filter: 'hue-rotate(190deg) saturate(0.75) brightness(1.08) contrast(1.04)',
+    line1: 'Florentine orris butter chilled with frosted bergamot.',
+    line2: 'Crisp iris sillage for luminous day-to-evening wear.',
+    notes: { top: 'Frosted Bergamot · Aldehydes', heart: 'Florentine Orris Butter', base: 'White Cedar · Cashmere Musk' }
+  },
+  {
+    num: '02',
+    name: 'Azure Vetiver',
+    slug: 'azure-vetiver',
+    theme: 'Aqua',
+    concentration: '28% EDP',
+    unit: '50 ml',
+    price: 3600,
+    isNew: true,
+    image: '/images/perfume_amber_elixir_1796572570674.jpg',
+    filter: 'hue-rotate(155deg) saturate(1.15) brightness(1.05)',
+    line1: 'Sea salt air layered over smoky Haitian vetiver root.',
+    line2: 'Clean mineral driftwood crafted for humid city miles.',
+    notes: { top: 'Sea Salt · Petitgrain', heart: 'Haitian Vetiver Root', base: 'Driftwood · Mineral Ambergris' }
+  },
+  {
+    num: '03',
+    name: 'Moss Cedar',
+    slug: 'moss-cedar',
+    theme: 'Olive',
+    concentration: '30% Extrait',
+    unit: '50 ml',
+    price: 3950,
+    isNew: false,
+    image: '/images/perfume_oud_velvet_1796572569512.jpg',
+    filter: 'hue-rotate(82deg) saturate(0.85) brightness(1.06)',
+    line1: 'Crushed cypress and oakmoss over charred Atlas cedar.',
+    line2: 'Grounded forest woods macerated in small batches.',
+    notes: { top: 'Crushed Cypress · Cardamom', heart: 'Oakmoss · Atlas Cedar', base: 'Mysore Sandalwood · Patchouli' }
+  },
+  {
+    num: '04',
+    name: 'Citron Noir',
+    slug: 'citron-noir',
+    theme: 'Volt',
+    concentration: '32% Extrait',
+    unit: '50 ml',
+    price: 4400,
+    isNew: false,
+    image: '/images/perfume_hero_noir_1796572568246.jpg',
+    filter: 'hue-rotate(55deg) saturate(1.2) contrast(1.12)',
+    line1: 'Electric yuzu zest cut through smoked birch and elemi.',
+    line2: 'Sharp nocturnal contrast that holds well past midnight.',
+    notes: { top: 'Electric Yuzu · Black Pepper', heart: 'Charred Elemi Resin', base: 'Smoked Birch · Dark Vetiver' }
+  },
+  {
+    num: '05',
+    name: 'Dune Amber',
+    slug: 'dune-amber',
+    theme: 'Sandstone',
+    concentration: '30% Extrait',
+    unit: '50 ml',
+    price: 4100,
+    isNew: false,
+    image: '/images/perfume_amber_elixir_1796572570674.jpg',
+    filter: 'sepia(0.25) saturate(1.1) brightness(1.04)',
+    line1: 'Warm desert myrrh folded into nutmeg and benzoin.',
+    line2: 'Sun-baked resinous sweetness without heavy sugar.',
+    notes: { top: 'Spiced Nutmeg · Saffron', heart: 'Warm Desert Myrrh', base: 'Benzoin Resin · Toasted Tonka' }
+  },
+  {
+    num: '06',
+    name: 'Velvet Oud',
+    slug: 'velvet-oud',
+    theme: 'Burgundy',
+    concentration: '32% Extrait',
+    unit: '50 ml',
+    price: 4850,
+    isNew: false,
+    image: '/images/perfume_oud_velvet_1796572569512.jpg',
+    filter: 'contrast(1.04) saturate(1.08)',
+    line1: 'Black saffron & aged Assam oud on smoked labdanum.',
+    line2: 'Hand-poured 50 ml extrait with twelve-hour projection.',
+    notes: { top: 'Black Saffron · Cardamom', heart: 'Aged Assam Oud', base: 'Smoked Labdanum · Guaiac Wood' }
+  },
+  {
+    num: '07',
+    name: 'Saffron Bloom',
+    slug: 'saffron-bloom',
+    theme: 'Coral',
+    concentration: '28% EDP',
+    unit: '50 ml',
+    price: 3950,
+    isNew: true,
+    image: '/images/perfume_rose_crimson_1796572568988.jpg',
+    filter: 'hue-rotate(-14deg) saturate(1.18) brightness(1.05)',
+    line1: 'Red saffron threads steeped in jasmine and wild honey.',
+    line2: 'Radiant golden warmth made for twilight gatherings.',
+    notes: { top: 'Red Saffron · Blood Orange', heart: 'Jasmine Sambac', base: 'Wildflower Honey · Warm Amber' }
+  },
+  {
+    num: '08',
+    name: 'Damask Rose',
+    slug: 'damask-rose',
+    theme: 'Rose',
+    concentration: '30% EDP',
+    unit: '50 ml',
+    price: 3900,
+    isNew: true,
+    image: '/images/perfume_rose_crimson_1796572568988.jpg',
+    filter: 'saturate(1.12) brightness(1.03)',
+    line1: 'Crushed pink pepper over dark Turkish damask rose.',
+    line2: 'Velvet patchouli heart softened with cashmere musk.',
+    notes: { top: 'Crushed Pink Pepper · Bergamot', heart: 'Turkish Damask Rose', base: 'Velvet Patchouli · Cashmere Musk' }
+  },
+  {
+    num: '09',
+    name: 'Ambre Elixir',
+    slug: 'ambre-elixir',
+    theme: 'Ember',
+    concentration: '32% Extrait',
+    unit: '50 ml',
+    price: 4250,
+    isNew: false,
+    image: '/images/perfume_amber_elixir_1796572570674.jpg',
+    filter: 'saturate(1.15) contrast(1.05)',
+    line1: 'Spiced mandarin glowing above golden labdanum resin.',
+    line2: 'Roasted tonka bean and suede for lingering amber trails.',
+    notes: { top: 'Spiced Mandarin · Clove', heart: 'Golden Labdanum Resin', base: 'Roasted Tonka · White Suede' }
+  },
+  {
+    num: '10',
+    name: 'Iris Minuit',
+    slug: 'iris-minuit',
+    theme: 'Lavender',
+    concentration: '28% EDP',
+    unit: '50 ml',
+    price: 3450,
+    isNew: false,
+    image: '/images/perfume_discovery_set_1796572570125.jpg',
+    filter: 'hue-rotate(-48deg) saturate(1.08) brightness(1.05)',
+    line1: 'Wild lavender and ripe cherry draped in velvet peony.',
+    line2: 'Soft bourbon vanilla finish balanced on dark iris.',
+    notes: { top: 'Wild Lavender · Morello Cherry', heart: 'Velvet Peony · Iris', base: 'Bourbon Vanilla · Soft Musk' }
+  },
+  {
+    num: '11',
+    name: 'Nocturne Attar',
+    slug: 'nocturne-attar',
+    theme: 'Navy',
+    concentration: '35% Pure Oil',
+    unit: '100 ml',
+    price: 5600,
+    isNew: false,
+    image: '/images/perfume_hero_noir_1796572568246.jpg',
+    filter: 'hue-rotate(215deg) saturate(1.15) brightness(0.98) contrast(1.08)',
+    line1: 'Roasted black plum & frankincense tears over agarwood.',
+    line2: 'Our deepest concentration for unhurried evening wear.',
+    notes: { top: 'Roasted Black Plum · Clove', heart: 'Frankincense Tears', base: 'Black Vanilla · Agarwood' }
+  },
+  {
+    num: '12',
+    name: 'Atelier Coffret',
+    slug: 'atelier-coffret',
+    theme: 'Panda',
+    concentration: 'Discovery',
+    unit: '5 × 2 ml set',
+    price: 1650,
+    isNew: true,
+    image: '/images/perfume_discovery_set_1796572570125.jpg',
+    filter: 'grayscale(0.92) contrast(1.12)',
+    line1: 'Five 2 ml glass atomizers inside a velvet presentation box.',
+    line2: 'Test our flagship extraits on skin before unsealing a flacon.',
+    notes: { top: 'Velvet Oud · Damask Rose', heart: 'Ambre Elixir · Frost Iris', base: 'Nocturne Attar · ৳500 Voucher' }
+  }
+];
+
+const START_INDEX = 5; // #06 Velvet Oud (Burgundy)
+
+function HexBadge({ className = '', children }) {
+  return (
+    <div className={`ph-hex ${className}`}>
+      <div
+        aria-hidden="true"
+        className="ph-hexSvg"
+        style={{
+          filter: 'drop-shadow(0 calc(2.5 * var(--u)) 0 color-mix(in srgb, var(--ph-tip) 55%, transparent))'
+        }}
+      >
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'var(--ph-hexS)',
+            clipPath: 'polygon(50% 4%, 93% 27%, 93% 73%, 50% 96%, 7% 73%, 7% 27%)'
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            inset: 'calc(4 * var(--u))',
+            background: '#ffffff',
+            clipPath: 'polygon(50% 4%, 93% 27%, 93% 73%, 50% 96%, 7% 73%, 7% 27%)'
+          }}
+        />
+      </div>
+      <div className="ph-hexInner">{children}</div>
+    </div>
+  );
+}
+
+export default function PerfumeHeroBanner({ products = [] }) {
+  const { add, count, subtotal } = useCart();
+  const { user } = useAuth();
+
+  const [idx, setIdx] = useState(START_INDEX);
+  const [preIntro, setPreIntro] = useState(true);
+  const [noThemeTr, setNoThemeTr] = useState(true);
+  const [giantWords, setGiantWords] = useState(() => PERFUMES[START_INDEX].name.toUpperCase().split(' '));
+  const [displayNum, setDisplayNum] = useState(PERFUMES[START_INDEX].num);
+  const [displayName, setDisplayName] = useState(PERFUMES[START_INDEX].name);
+  const [displaySub, setDisplaySub] = useState(`${PERFUMES[START_INDEX].concentration} · ${PERFUMES[START_INDEX].theme}`);
+  const [notesModalOpen, setNotesModalOpen] = useState(false);
+  const [wishlist, setWishlist] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(WISHLIST_KEY)) || [];
+    } catch {
+      return [];
+    }
+  });
+  const [animSubtotal, setAnimSubtotal] = useState(subtotal);
+  const [flyer, setFlyer] = useState(null);
+
+  const stageRef = useRef(null);
+  const giantRef = useRef(null);
+  const shadowInnerRef = useRef(null);
+  const bottleWrapRef = useRef(null);
+  const bottleFloatRef = useRef(null);
+  const bottleLayerRefs = useRef([]);
+  const railRef = useRef(null);
+  const trackRef = useRef(null);
+  const thumbRefs = useRef([]);
+  const pillRef = useRef(null);
+  const bKeyRef = useRef(null);
+  const badgeRef = useRef(null);
+  const numRef = useRef(null);
+  const nameRef = useRef(null);
+  const subRef = useRef(null);
+
+  const idxRef = useRef(START_INDEX);
+  const busyRef = useRef(false);
+  const queuedRef = useRef(null);
+  const tokenRef = useRef(0);
+  const introDoneRef = useRef(false);
+  const autoplayStoppedRef = useRef(false);
+  const autoplayTimerRef = useRef(null);
+  const reducedMotionRef = useRef(false);
+  const bobStartRef = useRef(0);
+  const prevSubtotalRef = useRef(subtotal);
+
+  // Pointer parallax state
+  const pointerTargetRef = useRef({ x: 0, y: 0 });
+  const pointerCurrentRef = useRef({ x: 0, y: 0 });
+
+  const currentPerfume = PERFUMES[idx];
+
+  const matchedProduct = useMemo(() => {
+    const p = PERFUMES[idx];
+    return (
+      products.find((prod) => prod.slug === p.slug || prod.name.toLowerCase() === p.name.toLowerCase()) || {
+        _id: p.slug,
+        name: p.name,
+        slug: p.slug,
+        price: p.price,
+        comparePrice: Math.round(p.price * 1.12),
+        stock: 20,
+        unit: p.unit,
+        images: [p.image]
+      }
+    );
+  }, [idx, products]);
+
+  // Apply 15 @property theme variables to stage
+  const applyTheme = useCallback((themeName, instant = false) => {
+    const stage = stageRef.current;
+    const t = THEMES[themeName] || THEMES.Burgundy;
+    if (!stage) return;
+    if (instant) setNoThemeTr(true);
+    Object.entries(t).forEach(([key, value]) => {
+      stage.style.setProperty(`--ph-${key}`, value);
+    });
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', t.bgA);
+    if (instant) {
+      requestAnimationFrame(() => setNoThemeTr(false));
+    }
+  }, []);
+
+  // Measure giant split text width relative to "VELVET OUD"
+  const updateGiantScale = useCallback((modelName) => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const probe = document.createElement('div');
+    probe.style.cssText =
+      'position:absolute;visibility:hidden;pointer-events:none;white-space:nowrap;font-family:SG,sans-serif;font-weight:900;letter-spacing:-0.05em;font-size:100px;display:flex;align-items:center;';
+    const buildProbe = (str) => {
+      probe.innerHTML = '';
+      const words = str.toUpperCase().split(' ');
+      words.forEach((w, wi) => {
+        const s = document.createElement('span');
+        s.textContent = w;
+        probe.appendChild(s);
+        if (wi < words.length - 1) {
+          const sp = document.createElement('span');
+          sp.style.width = '1.1em';
+          sp.style.display = 'inline-block';
+          probe.appendChild(sp);
+        }
+      });
+      return probe.getBoundingClientRect().width / 100;
+    };
+    stage.appendChild(probe);
+    const refEm = buildProbe(PERFUMES[START_INDEX].name);
+    const curEm = buildProbe(modelName);
+    stage.removeChild(probe);
+    const gk = curEm > 0 ? Math.min(1, refEm / curEm) : 1;
+    stage.style.setProperty('--gk', gk.toFixed(4));
+  }, []);
+
+  // Sync rail scroll & Select pill position
+  const syncSelectorPosition = useCallback((targetIdx, animatePill = true) => {
+    const rail = railRef.current;
+    const track = trackRef.current;
+    const thumb = thumbRefs.current[targetIdx];
+    const pill = pillRef.current;
+    if (!rail || !track || !thumb || !pill) return;
+
+    const thumbCenter = thumb.offsetLeft + thumb.offsetWidth / 2;
+    const railWidth = rail.clientWidth;
+    const maxScroll = Math.max(0, track.scrollWidth - railWidth);
+    const offset = Math.max(0, Math.min(thumbCenter - railWidth / 2, maxScroll));
+    track.style.transform = `translateX(${-offset}px)`;
+
+    const pillTargetX = thumbCenter - pill.offsetWidth / 2;
+    if (animatePill && !reducedMotionRef.current && introDoneRef.current) {
+      const currentTransform = getComputedStyle(pill).transform;
+      pill.animate(
+        [
+          { transform: currentTransform === 'none' ? `translateX(${pillTargetX}px)` : currentTransform },
+          { transform: `translateX(${pillTargetX}px)` }
+        ],
+        { duration: 750, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' }
+      );
+    } else {
+      pill.style.transform = `translateX(${pillTargetX}px)`;
+    }
+  }, []);
+
+  // Stop autoplay permanently on any user interaction
+  const stopAutoplay = useCallback(() => {
+    autoplayStoppedRef.current = true;
+    if (autoplayTimerRef.current) {
+      clearInterval(autoplayTimerRef.current);
+      autoplayTimerRef.current = null;
+    }
+  }, []);
+
+  // Slide-swap helper for right-panel text masks
+  const slideMaskText = useCallback((el, setter, nextVal) => {
+    if (!el || reducedMotionRef.current) {
+      setter(nextVal);
+      return;
+    }
+    const outAnim = el.animate(
+      [
+        { transform: 'translateY(0%)', opacity: 1 },
+        { transform: 'translateY(-100%)', opacity: 0 }
+      ],
+      { duration: 260, easing: 'ease-in', fill: 'forwards' }
+    );
+    outAnim.onfinish = () => {
+      setter(nextVal);
+      requestAnimationFrame(() => {
+        el.animate(
+          [
+            { transform: 'translateY(100%)', opacity: 0 },
+            { transform: 'translateY(0%)', opacity: 1 }
+          ],
+          { duration: 420, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' }
+        );
+      });
+    };
+  }, []);
+
+  // Switch perfume colourway
+  const go = useCallback(
+    (nextIdx, fromAutoplay = false) => {
+      if (!fromAutoplay) stopAutoplay();
+      const clamped = Math.max(0, Math.min(PERFUMES.length - 1, nextIdx));
+      if (clamped === idxRef.current) return;
+
+      if (busyRef.current) {
+        queuedRef.current = clamped;
+        return;
+      }
+
+      const prevIdx = idxRef.current;
+      const dir = clamped > prevIdx ? 1 : -1;
+      const nextPerfume = PERFUMES[clamped];
+
+      if (reducedMotionRef.current) {
+        idxRef.current = clamped;
+        setIdx(clamped);
+        applyTheme(nextPerfume.theme, true);
+        setGiantWords(nextPerfume.name.toUpperCase().split(' '));
+        updateGiantScale(nextPerfume.name);
+        setDisplayNum(nextPerfume.num);
+        setDisplayName(nextPerfume.name);
+        setDisplaySub(`${nextPerfume.concentration} · ${nextPerfume.theme}`);
+        syncSelectorPosition(clamped, false);
+        return;
+      }
+
+      busyRef.current = true;
+      const myToken = ++tokenRef.current;
+
+      // Update state & theme
+      idxRef.current = clamped;
+      setIdx(clamped);
+      applyTheme(nextPerfume.theme, false);
+      syncSelectorPosition(clamped, true);
+
+      // Bottle layers: old out (380ms), new in (820ms delayed 380ms)
+      const prevLayer = bottleLayerRefs.current[prevIdx];
+      const nextLayer = bottleLayerRefs.current[clamped];
+
+      if (prevLayer) {
+        prevLayer.animate(
+          [
+            { transform: 'translateX(0%) rotate(0deg)', opacity: 1 },
+            { transform: `translateX(${-dir * 34}%) rotate(${-dir * 7}deg)`, opacity: 0 }
+          ],
+          { duration: 380, easing: 'cubic-bezier(.45, 0, .55, 1)', fill: 'forwards' }
+        );
+      }
+
+      if (nextLayer) {
+        const inAnim = nextLayer.animate(
+          [
+            { transform: `translateX(${dir * 34}%) rotate(${dir * 7}deg)`, opacity: 0 },
+            { transform: 'translateX(0%) rotate(0deg)', opacity: 1 }
+          ],
+          { duration: 820, delay: 380, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both' }
+        );
+        inAnim.onfinish = () => {
+          busyRef.current = false;
+          if (queuedRef.current !== null && queuedRef.current !== idxRef.current) {
+            const q = queuedRef.current;
+            queuedRef.current = null;
+            go(q, true);
+          } else {
+            queuedRef.current = null;
+          }
+        };
+      } else {
+        setTimeout(() => {
+          busyRef.current = false;
+        }, 1200);
+      }
+
+      // Shadow dip
+      if (shadowInnerRef.current) {
+        shadowInnerRef.current.animate(
+          [{ opacity: 1 }, { opacity: 0.35, offset: 0.35 }, { opacity: 1 }],
+          { duration: 1100, easing: 'ease-in-out' }
+        );
+      }
+
+      // Right-panel text slides
+      slideMaskText(numRef.current, setDisplayNum, nextPerfume.num);
+      slideMaskText(nameRef.current, setDisplayName, nextPerfume.name);
+      slideMaskText(subRef.current, setDisplaySub, `${nextPerfume.concentration} · ${nextPerfume.theme}`);
+
+      // Giant split letters down -> rebuild -> rise up
+      const giant = giantRef.current;
+      if (giant) {
+        const oldChars = Array.from(giant.querySelectorAll('.ph-ch'));
+        const maxOutWait = Math.max(0, oldChars.length - 1) * 16 + 320;
+        oldChars.forEach((ch, k) => {
+          const curTf = getComputedStyle(ch).transform;
+          ch.animate(
+            [
+              { transform: curTf === 'none' ? 'translateY(0%)' : curTf },
+              { transform: 'translateY(105%)' }
+            ],
+            { duration: 320, delay: k * 16, easing: 'cubic-bezier(.5, 0, .75, 0)', fill: 'forwards' }
+          );
+        });
+
+        setTimeout(() => {
+          if (tokenRef.current !== myToken) return;
+          updateGiantScale(nextPerfume.name);
+          setGiantWords(nextPerfume.name.toUpperCase().split(' '));
+          requestAnimationFrame(() => {
+            if (tokenRef.current !== myToken || !giantRef.current) return;
+            const newChars = Array.from(giantRef.current.querySelectorAll('.ph-ch'));
+            newChars.forEach((ch, k) => {
+              ch.animate(
+                [{ transform: 'translateY(105%)' }, { transform: 'translateY(0%)' }],
+                { duration: 820, delay: k * 34, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'both' }
+              );
+            });
+          });
+        }, maxOutWait);
+      }
+    },
+    [applyTheme, slideMaskText, stopAutoplay, syncSelectorPosition, updateGiantScale]
+  );
+
+  // Sync shipping bar count-up animation whenever CartContext.subtotal changes
+  useEffect(() => {
+    const start = prevSubtotalRef.current;
+    const end = subtotal;
+    prevSubtotalRef.current = end;
+    if (start === end || reducedMotionRef.current) {
+      setAnimSubtotal(end);
+      return;
+    }
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (now) => {
+      const p = Math.min(1, (now - t0) / 900);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setAnimSubtotal(Math.round(start + (end - start) * eased));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [subtotal]);
+
+  // Initial mount: apply theme, measure giant word, run WAAPI load intro, start autoplay & rAF parallax/float
+  useEffect(() => {
+    reducedMotionRef.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    applyTheme(PERFUMES[START_INDEX].theme, true);
+    updateGiantScale(PERFUMES[START_INDEX].name);
+    syncSelectorPosition(START_INDEX, false);
+
+    let cancelled = false;
+    let rafId = 0;
+
+    const startLoops = () => {
+      if (reducedMotionRef.current) return;
+      bobStartRef.current = performance.now();
+
+      // Autoplay every 4200ms (wrapping) until user interacts
+      autoplayTimerRef.current = setInterval(() => {
+        if (autoplayStoppedRef.current) return;
+        const next = (idxRef.current + 1) % PERFUMES.length;
+        go(next, true);
+      }, 4200);
+
+      const finePointer = window.matchMedia('(pointer: fine)').matches;
+      const tick = (now) => {
+        if (cancelled) return;
+        const stage = stageRef.current;
+        if (!stage) return;
+
+        const isMobile = window.innerWidth <= 820 || window.innerWidth <= window.innerHeight;
+        const uVal = parseFloat(getComputedStyle(stage).getPropertyValue('--u')) || 1;
+
+        // Smooth pointer easing
+        const pt = pointerTargetRef.current;
+        const pc = pointerCurrentRef.current;
+        pc.x += (pt.x - pc.x) * 0.07;
+        pc.y += (pt.y - pc.y) * 0.07;
+
+        // .ph-px depth parallax (desktop + fine pointers only)
+        if (!isMobile && finePointer) {
+          stage.querySelectorAll('.ph-px').forEach((el) => {
+            const d = Number(el.getAttribute('data-d') || 0);
+            el.style.translate = `${(-pc.x * d * uVal).toFixed(2)}px ${(-pc.y * d * 0.6 * uVal).toFixed(2)}px`;
+          });
+        }
+
+        // Bottle idle float + 3D tilt
+        const bob = introDoneRef.current
+          ? Math.sin(((now - bobStartRef.current) / 4200) * Math.PI * 2)
+          : 0;
+
+        if (bottleFloatRef.current) {
+          const rx = !isMobile && finePointer ? -pc.y * 5 : 0;
+          const ry = !isMobile && finePointer ? pc.x * 9 : 0;
+          const tx = !isMobile && finePointer ? pc.x * 8 * uVal : 0;
+          const ty = bob * -7 * uVal;
+          bottleFloatRef.current.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg)`;
+        }
+
+        if (shadowInnerRef.current && introDoneRef.current) {
+          shadowInnerRef.current.style.transform = `scale(${(1 + bob * 0.05).toFixed(4)}, 1)`;
+        }
+
+        rafId = requestAnimationFrame(tick);
+      };
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const runIntro = () => {
+      if (cancelled) return;
+      const stage = stageRef.current;
+      if (!stage) return;
+
+      if (reducedMotionRef.current) {
+        setPreIntro(false);
+        introDoneRef.current = true;
+        return;
+      }
+
+      setPreIntro(false);
+
+      // Letters
+      stage.querySelectorAll('.ph-ch').forEach((ch, k) => {
+        ch.animate(
+          [{ transform: 'translateY(105%)' }, { transform: 'translateY(0%)' }],
+          { duration: 1000, delay: 120 + k * 45, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'backwards' }
+        );
+      });
+
+      // Centerpiece drop & settle
+      if (bottleFloatRef.current) {
+        bottleFloatRef.current.animate(
+          [
+            { opacity: 0, transform: 'translateY(-14%) scale(.94) rotate(-4deg)' },
+            { opacity: 1, offset: 0.35 },
+            { transform: 'translateY(1.2%) scale(1.005) rotate(.4deg)', offset: 0.72 },
+            { opacity: 1, transform: 'translateY(0%) scale(1) rotate(0deg)' }
+          ],
+          { duration: 1500, delay: 380, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards' }
+        );
+      }
+
+      // Shadow
+      if (shadowInnerRef.current) {
+        shadowInnerRef.current.animate(
+          [
+            { opacity: 0, transform: 'scale(.5, .6)' },
+            { opacity: 1, transform: 'scale(1, 1)' }
+          ],
+          { duration: 1300, delay: 520, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' }
+        );
+      }
+
+      // Fade-ups
+      const fadeUp = (sel, delay, dist = 14, stagger = 0) => {
+        stage.querySelectorAll(sel).forEach((el, k) => {
+          el.animate(
+            [
+              { opacity: 0, transform: `translateY(calc(${dist} * var(--u)))` },
+              { opacity: 1, transform: 'translateY(0)' }
+            ],
+            { duration: 800, delay: delay + k * stagger, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' }
+          );
+        });
+      };
+
+      fadeUp('.ph-acct', 650, 14);
+      fadeUp('.ph-prodHeading', 720, 14);
+      fadeUp('.ph-row', 800, 12, 90);
+      fadeUp('.ph-desc', 1000, 14);
+      fadeUp('.ph-shipInner', 1080, 14);
+      fadeUp('.ph-actInner', 1120, 10, 70);
+
+      // Arrows & thumbnails pop in
+      stage.querySelectorAll('.ph-arrow, .ph-thumb').forEach((el, k) => {
+        const isSel = el.classList.contains('is-selected');
+        const lift = window.innerWidth <= 820 ? -17 : -31;
+        const endTf = isSel ? `translateY(calc(${lift} * var(--u))) scale(1)` : 'scale(1)';
+        const startTf = isSel ? `translateY(calc(${lift} * var(--u))) scale(.55)` : 'scale(.55)';
+        el.animate(
+          [
+            { opacity: 0, transform: startTf },
+            { opacity: 1, transform: endTf }
+          ],
+          { duration: 700, delay: 760 + k * 55, easing: 'cubic-bezier(.34, 1.56, .64, 1)', fill: 'backwards' }
+        );
+      });
+
+      // Select pill clip-path reveal
+      if (pillRef.current) {
+        pillRef.current.animate(
+          [
+            { opacity: 0, clipPath: 'inset(60% 0 0 0 round 999px)' },
+            { opacity: 1, clipPath: 'inset(0 round 999px)' }
+          ],
+          { duration: 700, delay: 980, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' }
+        );
+      }
+
+      setTimeout(() => {
+        if (cancelled) return;
+        introDoneRef.current = true;
+        startLoops();
+      }, 1750);
+    };
+
+    const waitReady = async () => {
+      const fontsReady = document.fonts ? document.fonts.ready : Promise.resolve();
+      const firstImgReady = new Promise((resolve) => {
+        const img = new Image();
+        img.onload = resolve;
+        img.onerror = resolve;
+        img.src = PERFUMES[START_INDEX].image;
+      });
+      const maxWait = new Promise((resolve) => setTimeout(resolve, 2500));
+      await Promise.race([Promise.all([fontsReady, firstImgReady]), maxWait]);
+      if (!cancelled) runIntro();
+    };
+
+    const failsafe = setTimeout(() => {
+      if (!introDoneRef.current && !cancelled) runIntro();
+    }, 4000);
+
+    waitReady();
+
+    const onResize = () => {
+      updateGiantScale(PERFUMES[idxRef.current].name);
+      syncSelectorPosition(idxRef.current, false);
+    };
+    window.addEventListener('resize', onResize);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(failsafe);
+      cancelAnimationFrame(rafId);
+      if (autoplayTimerRef.current) clearInterval(autoplayTimerRef.current);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [applyTheme, go, syncSelectorPosition, updateGiantScale]);
+
+  // Add to bag with quadratic Bézier flyer -> B key -> real CartContext
+  const handleAddToBag = useCallback(() => {
+    stopAutoplay();
+    const activePerfume = PERFUMES[idxRef.current];
+    const bottleRect = bottleWrapRef.current?.getBoundingClientRect();
+    const keyRect = bKeyRef.current?.getBoundingClientRect();
+
+    if (bottleRect && keyRect && !reducedMotionRef.current) {
+      const startX = bottleRect.left;
+      const startY = bottleRect.top;
+      const endX = keyRect.left + keyRect.width / 2 - bottleRect.width / 2;
+      const endY = keyRect.top + keyRect.height / 2 - bottleRect.height / 2;
+      const ctrlX = (startX + endX) / 2 + (endX - startX) * 0.1;
+      const ctrlY = Math.min(startY, endY) - 160;
+
+      const keyframes = [];
+      const steps = 16;
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const inv = 1 - t;
+        const x = inv * inv * startX + 2 * inv * t * ctrlX + t * t * endX;
+        const y = inv * inv * startY + 2 * inv * t * ctrlY + t * t * endY;
+        const sc = 1 - 0.9 * t;
+        const rot = -18 * t;
+        keyframes.push({
+          transform: `translate3d(${x - startX}px, ${y - startY}px, 0) scale(${sc.toFixed(3)}) rotate(${rot.toFixed(1)}deg)`,
+          opacity: t > 0.92 ? (1 - t) / 0.08 : 1
+        });
+      }
+
+      setFlyer({
+        id: Date.now(),
+        left: startX,
+        top: startY,
+        width: bottleRect.width,
+        height: bottleRect.height,
+        image: activePerfume.image,
+        filter: activePerfume.filter,
+        keyframes
+      });
+    } else {
+      add(matchedProduct, 1);
+    }
+  }, [add, matchedProduct, stopAutoplay]);
+
+  // Animate flyer DOM element when mounted, and update cart + key squish on finish
+  const flyerElRef = useRef(null);
+  useEffect(() => {
+    if (!flyer || !flyerElRef.current) return;
+    const anim = flyerElRef.current.animate(flyer.keyframes, {
+      duration: 950,
+      easing: 'cubic-bezier(.45, 0, .35, 1)',
+      fill: 'forwards'
+    });
+    anim.onfinish = () => {
+      setFlyer(null);
+      add(matchedProduct, 1);
+
+      if (badgeRef.current && !reducedMotionRef.current) {
+        badgeRef.current.animate(
+          [{ transform: 'scale(0)' }, { transform: 'scale(1.35)', offset: 0.55 }, { transform: 'scale(1)' }],
+          { duration: 480, easing: 'cubic-bezier(.34, 1.56, .64, 1)' }
+        );
+      }
+      if (bKeyRef.current && !reducedMotionRef.current) {
+        bKeyRef.current.animate(
+          [
+            { transform: 'scale(1, 1)' },
+            { transform: 'scale(1.28, 0.8)', offset: 0.35 },
+            { transform: 'scale(0.9, 1.1)', offset: 0.68 },
+            { transform: 'scale(1, 1)' }
+          ],
+          { duration: 520, easing: 'ease-out' }
+        );
+      }
+    };
+  }, [flyer, add, matchedProduct]);
+
+  const toggleWishlist = useCallback(() => {
+    stopAutoplay();
+    const p = PERFUMES[idxRef.current];
+    setWishlist((prev) => {
+      const exists = prev.includes(p.slug);
+      const next = exists ? prev.filter((s) => s !== p.slug) : [...prev, p.slug];
+      localStorage.setItem(WISHLIST_KEY, JSON.stringify(next));
+      toast.success(exists ? `Removed ${p.name} from wishlist` : `Saved ${p.name} to wishlist`);
+      return next;
+    });
+  }, [stopAutoplay]);
+
+  // Horizontal trackpad wheel stepping (vertical wheel scrolls page normally), keyboard arrows & hotkeys, touch swipe
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+
+    // Horizontal wheel gesture state (so vertical wheel lets users scroll down the store)
+    let armed = true;
+    let lastEventTs = 0;
+    let lastDir = 0;
+    let prevMag = 0;
+    let history = [];
+    let lastStepTs = 0;
+    let pendingDir = 0;
+    let stepTimer = null;
+
+    const requestStep = (dir) => {
+      const now = performance.now();
+      const elapsed = now - lastStepTs;
+      if (elapsed >= 1200) {
+        lastStepTs = now;
+        go(idxRef.current + dir);
+      } else {
+        pendingDir = dir;
+        if (!stepTimer) {
+          stepTimer = setTimeout(() => {
+            stepTimer = null;
+            if (pendingDir !== 0) {
+              const d = pendingDir;
+              pendingDir = 0;
+              lastStepTs = performance.now();
+              go(idxRef.current + d);
+            }
+          }, 1200 - elapsed);
+        }
+      }
+    };
+
+    const onWheel = (e) => {
+      const isMobile = window.innerWidth <= 820 || window.innerWidth <= window.innerHeight;
+      if (isMobile) return;
+
+      const mult = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? window.innerHeight : 1;
+      const rawDx = e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      const dx = rawDx * mult;
+      const dy = e.deltaY * mult;
+      if (!e.shiftKey && (Math.abs(dx) <= Math.abs(dy) || Math.abs(dx) < 2)) return;
+      if (Math.abs(dx) < 2) return;
+
+      e.preventDefault();
+      stopAutoplay();
+
+      const now = performance.now();
+      const mag = Math.abs(dx);
+      const dir = Math.sign(dx);
+
+      if (now - lastEventTs > 180 || (lastDir !== 0 && dir !== lastDir)) {
+        history = [];
+        armed = true;
+      }
+      if (mag < prevMag * 0.97) {
+        armed = true;
+      }
+
+      const avg = history.length ? history.reduce((a, b) => a + b, 0) / history.length : 0;
+      const isFirst = history.length === 0;
+      const impulse = armed && (isFirst || mag > avg * 1.35 + 2);
+      const sustained = history.length >= 2 && mag >= avg * 0.98 && mag >= 8 && now - lastStepTs >= 1200;
+
+      if (impulse) {
+        armed = false;
+        requestStep(dir);
+      } else if (sustained) {
+        requestStep(dir);
+      }
+
+      history = [...history.slice(-3), mag];
+      prevMag = mag;
+      lastEventTs = now;
+      lastDir = dir;
+    };
+
+    // Touch swipe
+    let touchStartX = 0;
+    let touchStartY = 0;
+    const onTouchStart = (e) => {
+      if (!e.touches[0]) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    };
+    const onTouchEnd = (e) => {
+      if (!e.changedTouches[0]) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) {
+        stopAutoplay();
+        go(idxRef.current + (dx < 0 ? 1 : -1));
+      }
+    };
+
+    // Pointer hover parallax
+    const onPointerMove = (e) => {
+      const rect = stage.getBoundingClientRect();
+      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+      pointerTargetRef.current = { x: Math.max(-1, Math.min(1, nx)), y: Math.max(-1, Math.min(1, ny)) };
+    };
+    const onPointerLeave = () => {
+      pointerTargetRef.current = { x: 0, y: 0 };
+    };
+
+    // Keyboard shortcuts (ignore if typing in input/textarea)
+    const onKeyDown = (e) => {
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'ArrowRight') go(idxRef.current + 1);
+      else if (e.key === 'ArrowLeft') go(idxRef.current - 1);
+      else if (e.key === 'b' || e.key === 'B') handleAddToBag();
+      else if (e.key === 'y' || e.key === 'Y') toggleWishlist();
+      else if (e.key === 'x' || e.key === 'X') {
+        stopAutoplay();
+        setNotesModalOpen((o) => !o);
+      } else if (e.key === 'Escape') {
+        setNotesModalOpen(false);
+      }
+    };
+
+    stage.addEventListener('wheel', onWheel, { passive: false });
+    stage.addEventListener('touchstart', onTouchStart, { passive: true });
+    stage.addEventListener('touchend', onTouchEnd, { passive: true });
+    stage.addEventListener('pointermove', onPointerMove, { passive: true });
+    stage.addEventListener('pointerleave', onPointerLeave, { passive: true });
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      if (stepTimer) clearTimeout(stepTimer);
+      stage.removeEventListener('wheel', onWheel);
+      stage.removeEventListener('touchstart', onTouchStart);
+      stage.removeEventListener('touchend', onTouchEnd);
+      stage.removeEventListener('pointermove', onPointerMove);
+      stage.removeEventListener('pointerleave', onPointerLeave);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [go, handleAddToBag, stopAutoplay, toggleWishlist]);
+
+  const fillPct = Math.min(100, Math.max(8, (animSubtotal / FREE_SHIPPING_GOAL) * 100));
+  const freeShippingUnlocked = animSubtotal >= FREE_SHIPPING_GOAL;
+  const isWishlisted = wishlist.includes(currentPerfume.slug);
+  const memberPoints = user ? 2230 + count * 120 : 2230;
+
+  return (
+    <section
+      ref={stageRef}
+      aria-label="Signature perfume collection selector"
+      className={`ph-stage ${preIntro ? 'ph-pre' : ''} ${noThemeTr ? 'ph-notr' : ''}`}
+    >
+      {/* 1. Account block */}
+      <div className="ph-acct ph-tl ph-px" data-d="8">
+        <HexBadge className="ph-acctHex">
+          <div className="ph-avatarBox">
+            <img
+              src={currentPerfume.image}
+              alt=""
+              referrerPolicy="no-referrer"
+              className="h-full w-full object-cover"
+              style={{ filter: currentPerfume.filter }}
+            />
+          </div>
+        </HexBadge>
+        <div className="ph-acctMeta">
+          <span className="ph-acctLabel">Scent points</span>
+          <span className="ph-acctPoints">{memberPoints.toLocaleString()}</span>
+        </div>
+        <span className="ph-goldPill">GOLD</span>
+      </div>
+
+      {/* 2. Right Product panel */}
+      <div className="ph-prod ph-tr ph-px" data-d="8">
+        <span className="ph-prodHeading">PERFUMES</span>
+
+        <div className="ph-prodList">
+          <div className="ph-row ph-rowHead">
+            <HexBadge className="ph-hexHead">
+              <span className="ph-slideMask">
+                <span ref={numRef} className="ph-slideInner ph-modelNum">
+                  {displayNum}
+                </span>
+              </span>
+            </HexBadge>
+            <div className="ph-headText">
+              <span className="ph-slideMask">
+                <span ref={nameRef} className="ph-slideInner ph-modelName">
+                  {displayName}
+                </span>
+              </span>
+              <span className="ph-slideMask">
+                <span ref={subRef} className="ph-slideInner ph-modelSub">
+                  {displaySub}
+                </span>
+              </span>
+            </div>
+          </div>
+
+          <div className="ph-row ph-rowFeature">
+            <HexBadge className="ph-hexFeat">
+              <Cloud className="ph-featIcon" strokeWidth={2.2} />
+            </HexBadge>
+            <div>
+              <p className="ph-featTitle">12-hour sillage</p>
+              <p className="ph-featSub">EXTRAIT</p>
+            </div>
+          </div>
+
+          <div className="ph-row ph-rowFeature">
+            <HexBadge className="ph-hexFeat">
+              <Grip className="ph-featIcon" strokeWidth={2.2} />
+            </HexBadge>
+            <div>
+              <p className="ph-featTitle">Small-batch</p>
+              <p className="ph-featSub">MACERATED</p>
+            </div>
+          </div>
+
+          <div className="ph-row ph-rowFeature">
+            <HexBadge className="ph-hexFeat">
+              <Leaf className="ph-featIcon" strokeWidth={2.2} />
+            </HexBadge>
+            <div>
+              <p className="ph-featTitle">Botanical oils</p>
+              <p className="ph-featSub">PURE</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 3, 4, 5. Center hero slot (Giant Name + Shadow + Perfume Bottle) */}
+      <div className="ph-heroSlot">
+        <div ref={giantRef} className="ph-giant ph-c ph-px" data-d="14" aria-hidden="true">
+          {giantWords.map((word, wi) => (
+            <span key={`${idx}-${word}-${wi}`} className="contents">
+              <span className="ph-w">
+                {Array.from(word).map((ch, ci) => (
+                  <span key={`${idx}-${ch}-${ci}`} className="ph-ch">
+                    {ch}
+                  </span>
+                ))}
+              </span>
+              {wi < giantWords.length - 1 && <span className="ph-giantSpacer" />}
+            </span>
+          ))}
+        </div>
+
+        <div className="ph-shadow ph-c" aria-hidden="true">
+          <div ref={shadowInnerRef} className="ph-shadowInner" />
+        </div>
+
+        <div ref={bottleWrapRef} className="ph-bottleWrap ph-c">
+          <div ref={bottleFloatRef} className="ph-bottleFloat">
+            {PERFUMES.map((p, i) => (
+              <div
+                key={p.num}
+                ref={(el) => (bottleLayerRefs.current[i] = el)}
+                className={`ph-bottleLayer ${i === idx ? 'is-active' : ''}`}
+              >
+                <div className="ph-flaconFrame">
+                  <img
+                    src={p.image}
+                    alt={p.name}
+                    referrerPolicy="no-referrer"
+                    className="ph-flaconImg"
+                    style={{ filter: p.filter }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* 6. 12-Colourway Selector rail */}
+      <div className="ph-sel ph-c ph-px" data-d="5">
+        <button
+          type="button"
+          onClick={() => go(idx - 1)}
+          disabled={idx === 0}
+          aria-label="Previous fragrance"
+          className="ph-arrow"
+        >
+          <ChevronLeft size={18} strokeWidth={3.2} />
+        </button>
+
+        <div ref={railRef} className="ph-rail">
+          <div ref={trackRef} className="ph-track">
+            <div ref={pillRef} className="ph-selectPill" aria-hidden="true">
+              <div className="ph-selectGlyph">
+                <div className="ph-selectRing" />
+              </div>
+              <span className="ph-selectLabel">Select</span>
+            </div>
+
+            {PERFUMES.map((p, i) => (
+              <button
+                key={p.num}
+                ref={(el) => (thumbRefs.current[i] = el)}
+                type="button"
+                onClick={() => go(i)}
+                aria-label={`Select ${p.name} (${p.theme})`}
+                aria-pressed={i === idx}
+                className={`ph-thumb ${i === idx ? 'is-selected' : ''}`}
+              >
+                {p.isNew && <span className="ph-newDot" aria-hidden="true" />}
+                <span className="ph-disc">
+                  <img
+                    src={p.image}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    className="ph-discImg"
+                    style={{ filter: p.filter }}
+                  />
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => go(idx + 1)}
+          disabled={idx === PERFUMES.length - 1}
+          aria-label="Next fragrance"
+          className="ph-arrow"
+        >
+          <ChevronRight size={18} strokeWidth={3.2} />
+        </button>
+      </div>
+
+      {/* 7. Description */}
+      <p className="ph-desc ph-bl ph-px" data-d="6">
+        {currentPerfume.line1}
+        <br />
+        {currentPerfume.line2}
+      </p>
+
+      {/* 8. Shipping progress bar */}
+      <div className="ph-ship ph-bc ph-px" data-d="6">
+        <div className="ph-shipInner flex items-center gap-[inherit]">
+          <HexBadge className="ph-shipHex">
+            <Package size={18} strokeWidth={2.3} />
+            <span className="ph-shipNub" aria-hidden="true" />
+          </HexBadge>
+
+          <div className="ph-barWrap">
+            <div className="ph-barFill" style={{ width: `${fillPct}%` }}>
+              <span className="ph-barTip" aria-hidden="true" />
+            </div>
+            <span className="ph-barLabel">
+              {taka(Math.min(FREE_SHIPPING_GOAL, animSubtotal))} /{' '}
+              <span className="ph-barGoal">{taka(FREE_SHIPPING_GOAL)}</span>
+            </span>
+          </div>
+
+          <span className="ph-shipText">
+            <Truck size={16} strokeWidth={2.3} />
+            {freeShippingUnlocked ? 'you ship free' : 'free shipping'}
+          </span>
+        </div>
+      </div>
+
+      {/* 9. Console Action Keys (X / Y / B) */}
+      <div className="ph-actionsRow">
+        <button
+          type="button"
+          onClick={() => {
+            stopAutoplay();
+            setNotesModalOpen(true);
+          }}
+          className="ph-act ph-actX ph-bl ph-px"
+          data-d="6"
+        >
+          <span className="ph-actInner flex items-center gap-[inherit]">
+            <span className="ph-keyCircle">X</span>
+            <span>Notes guide</span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={toggleWishlist}
+          className="ph-act ph-actY ph-bc ph-px"
+          data-d="6"
+        >
+          <span className="ph-actInner flex items-center gap-[inherit]">
+            <span className="ph-keyCircle">Y</span>
+            <span className="inline-flex items-center gap-1.5">
+              {isWishlisted && <Heart size={15} className="fill-current" />}
+              Wishlist
+            </span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleAddToBag}
+          className="ph-act ph-actB ph-br ph-px"
+          data-d="6"
+        >
+          <span className="ph-actInner flex items-center gap-[inherit]">
+            <span ref={bKeyRef} className="ph-keyCircle">
+              B
+              <span ref={badgeRef} className={`ph-bagBadge ${count > 0 ? 'is-visible' : ''}`}>
+                {count}
+              </span>
+            </span>
+            <span>Add to bag &nbsp;{taka(currentPerfume.price)}</span>
+          </span>
+        </button>
+      </div>
+
+      {/* Flying bottle arc layer */}
+      {flyer && (
+        <div
+          ref={flyerElRef}
+          aria-hidden="true"
+          className="ph-flyer"
+          style={{
+            left: `${flyer.left}px`,
+            top: `${flyer.top}px`,
+            width: `${flyer.width}px`,
+            height: `${flyer.height}px`
+          }}
+        >
+          <div className="ph-bottleLayer is-active">
+            <div className="ph-flaconFrame">
+              <img
+                src={flyer.image}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="ph-flaconImg"
+                style={{ filter: flyer.filter }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Scent Notes & Bottle Guide Modal (triggered by X) */}
+      {notesModalOpen && (
+        <div
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          onClick={() => setNotesModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-xl2 border border-ink/15 bg-surface p-6 text-ink shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-sprout px-3 py-1 text-xs font-medium text-leaf-700">
+                  <Sparkles size={12} /> {currentPerfume.concentration} · {currentPerfume.unit}
+                </span>
+                <h3 className="mt-3 font-display text-3xl font-semibold">{currentPerfume.name}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNotesModalOpen(false)}
+                aria-label="Close notes guide"
+                className="grid h-9 w-9 place-items-center rounded-full border border-ink/15 text-muted hover:text-ink"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="mt-5 space-y-3 rounded-xl border border-ink/10 bg-wash p-4 text-sm">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Top Notes</p>
+                <p className="mt-0.5 font-medium text-ink">{currentPerfume.notes.top}</p>
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Heart Notes</p>
+                <p className="mt-0.5 font-medium text-ink">{currentPerfume.notes.heart}</p>
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Base Notes</p>
+                <p className="mt-0.5 font-medium text-ink">{currentPerfume.notes.base}</p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-center gap-3">
+              <Link
+                to={`/product/${matchedProduct.slug}`}
+                onClick={() => setNotesModalOpen(false)}
+                className="btn-primary flex-1"
+              >
+                View full bottle <ArrowRight size={15} />
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setNotesModalOpen(false);
+                  handleAddToBag();
+                }}
+                className="btn-ghost"
+              >
+                Add · {taka(currentPerfume.price)}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
