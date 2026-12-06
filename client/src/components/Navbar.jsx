@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { Search, ShoppingBag, User, Menu, X, LayoutDashboard, Package, LogOut, Truck } from 'lucide-react';
 import Logo from './Logo';
@@ -16,12 +16,18 @@ export default function Navbar() {
   const [categories, setCategories] = useState([]);
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
-const location = useLocation();
-const activeCategory = params.get('category');
+  const [mobileSearch, setMobileSearch] = useState(false);
+  const mobileInputRef = useRef(null);
+  const location = useLocation();
+  const activeCategory = params.get('category');
 
   useEffect(() => {
     api.get('/categories').then(({ data }) => setCategories(data.categories)).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (mobileSearch) mobileInputRef.current?.focus();
+  }, [mobileSearch]);
 
   useEffect(() => { document.body.style.overflow = open ? 'hidden' : ''; }, [open]);
 
@@ -29,6 +35,7 @@ const activeCategory = params.get('category');
     e.preventDefault();
     navigate(`/shop?q=${encodeURIComponent(q.trim())}`);
     setOpen(false);
+    setMobileSearch(false);
   };
 
   const linkCls = ({ isActive }) =>
@@ -40,9 +47,9 @@ const activeCategory = params.get('category');
     <>
     <header className="sticky top-0 z-40 border-b border-ink/8 glass">
       <AnnouncementBar />
-      <div className="wrap flex h-[72px] items-center gap-4">
+      <div className="wrap flex h-[64px] items-center gap-2 sm:h-[72px] sm:gap-4">
         <button
-          className="grid h-10 w-10 place-items-center rounded-full border border-ink/12 lg:hidden"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-ink/12 sm:h-10 sm:w-10 lg:hidden"
           onClick={() => setOpen(true)}
           aria-label="Open menu"
         >
@@ -50,6 +57,18 @@ const activeCategory = params.get('category');
         </button>
 
         <Logo />
+
+        <button
+          type="button"
+          onClick={() => setMobileSearch((s) => !s)}
+          aria-label={mobileSearch ? 'Close search' : 'Search fragrances'}
+          aria-expanded={mobileSearch}
+          className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border transition-colors md:hidden ${
+            mobileSearch ? 'border-leaf bg-sprout text-leaf-700' : 'border-ink/12 text-ink hover:border-leaf'
+          }`}
+        >
+          {mobileSearch ? <X size={16} /> : <Search size={16} />}
+        </button>
 
         <form onSubmit={submit} className="ml-2 hidden flex-1 md:block">
           <div className="relative max-w-lg">
@@ -76,9 +95,9 @@ const activeCategory = params.get('category');
   ))}
 </nav>
 
-        <div className="ml-auto flex items-center gap-2 lg:ml-2">
-                   <Link to="/cart" className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full border border-ink/12 hover:border-leaf" aria-label={`Cart, ${count} items`}>
-            <ShoppingBag size={18} />
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-2 lg:ml-2">
+                   <Link to="/cart" className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full border border-ink/12 hover:border-leaf sm:h-10 sm:w-10" aria-label={`Cart, ${count} items`}>
+            <ShoppingBag size={17} />
             {count > 0 && (
               <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-leaf px-1 text-[11px] font-semibold text-white">
                 {count}
@@ -91,7 +110,7 @@ const activeCategory = params.get('category');
               <button
                 onClick={() => setMenu((m) => !m)}
                 onBlur={() => setTimeout(() => setMenu(false), 150)}
-                className="flex h-10 items-center gap-2 rounded-full border border-ink/12 pl-1.5 pr-3 hover:border-leaf"
+                className="flex h-9 items-center gap-2 rounded-full border border-ink/12 pl-1.5 pr-2.5 hover:border-leaf sm:h-10 sm:pr-3"
               >
                 <span className="grid h-7 w-7 place-items-center rounded-full bg-leaf text-xs font-semibold text-white">
                   {user.name.charAt(0).toUpperCase()}
@@ -121,17 +140,35 @@ const activeCategory = params.get('category');
               )}
             </div>
           ) : (
-                        <Link to="/login" className="btn-dark h-10 shrink-0 whitespace-nowrap px-4">Sign in</Link>
+                        <Link to="/login" className="btn-dark h-9 shrink-0 whitespace-nowrap px-3 text-xs sm:h-10 sm:px-4 sm:text-sm">Sign in</Link>
           )}
         </div>
       </div>
 
-                 <div className="wrap relative z-0 pb-3 md:hidden">
-        <form onSubmit={submit} className="relative">
-          <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the store" className="field pl-10" aria-label="Search products" />
-        </form>
-      </div>
+      {mobileSearch && (
+        <div className="wrap relative z-0 pb-3 md:hidden">
+          <form onSubmit={submit} className="relative flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+              <input
+                ref={mobileInputRef}
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                onKeyDown={(e) => e.key === 'Escape' && setMobileSearch(false)}
+                placeholder="Search oud, rose, amber…"
+                className="field pl-10"
+                aria-label="Search products"
+              />
+            </div>
+            <button
+              type="submit"
+              className="btn-primary h-10 shrink-0 px-4 text-xs"
+            >
+              Go
+            </button>
+          </form>
+        </div>
+      )}
 
     </header>
 

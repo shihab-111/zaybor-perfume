@@ -34,8 +34,8 @@ export default function Home() {
       {/* ---------- Animated 12-Colourway Perfume Hero Banner ---------- */}
       <PerfumeHeroBanner products={allProducts} />
 
-      {/* ---------- Promises ---------- */}
-      <section className="wrap mt-12 relative z-10 grid gap-4 sm:grid-cols-3">
+      {/* ---------- Promises (hidden on mobile view) ---------- */}
+      <section className="wrap mt-12 relative z-10 hidden gap-4 md:grid md:grid-cols-3">
         {[
           { icon: ShieldCheck, title: '28–35% Extrait oils', body: 'Macerated in small batches for 12-hour skin longevity.' },
           { icon: Truck, title: 'Next-day delivery', body: 'Order by 9pm, arrives tomorrow inside Dhaka.' },
@@ -52,7 +52,7 @@ export default function Home() {
       </section>
 
       {loading && categories.length === 0 ? (
-        <section className="wrap mt-24 animate-pulse">
+        <section className="wrap mt-14 animate-pulse md:mt-24">
           <div className="h-8 w-48 rounded bg-ink/10" />
           <div className="mt-2 h-4 w-64 rounded bg-ink/8" />
           <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
@@ -64,7 +64,7 @@ export default function Home() {
       ) : null}
 
       {/* ---------- Categories ---------- */}
-      <section id="collections" className="wrap mt-24 scroll-mt-28">
+      <section id="collections" className="wrap mt-14 scroll-mt-28 md:mt-24">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="font-display text-[clamp(1.75rem,3vw,2.75rem)] font-semibold">Shop by scent family</h2>
