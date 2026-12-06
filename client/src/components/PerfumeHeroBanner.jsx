@@ -21,6 +21,7 @@ import './perfumeHero.css';
 
 const FREE_SHIPPING_GOAL = 2000;
 const WISHLIST_KEY = 'am_perfume_wishlist';
+const GIANT_SCALE_CACHE = new Map();
 
 const THEMES = {
   Glacier: {
@@ -401,10 +402,14 @@ export default function PerfumeHeroBanner({ products = [] }) {
     }
   }, []);
 
-  // Measure giant split text width relative to "VELVET OUD"
+  // Measure giant split text width relative to "VELVET OUD" (cached per model name)
   const updateGiantScale = useCallback((modelName) => {
     const stage = stageRef.current;
     if (!stage) return;
+    if (GIANT_SCALE_CACHE.has(modelName)) {
+      stage.style.setProperty('--gk', GIANT_SCALE_CACHE.get(modelName));
+      return;
+    }
     const probe = document.createElement('div');
     probe.style.cssText =
       'position:absolute;visibility:hidden;pointer-events:none;white-space:nowrap;font-family:SG,sans-serif;font-weight:900;letter-spacing:-0.05em;font-size:100px;display:flex;align-items:center;';
@@ -429,7 +434,9 @@ export default function PerfumeHeroBanner({ products = [] }) {
     const curEm = buildProbe(modelName);
     stage.removeChild(probe);
     const gk = curEm > 0 ? Math.min(1, refEm / curEm) : 1;
-    stage.style.setProperty('--gk', gk.toFixed(4));
+    const gkStr = gk.toFixed(4);
+    GIANT_SCALE_CACHE.set(modelName, gkStr);
+    stage.style.setProperty('--gk', gkStr);
   }, []);
 
   // Sync rail scroll & Select pill position
@@ -449,13 +456,17 @@ export default function PerfumeHeroBanner({ products = [] }) {
     const pillTargetX = thumbCenter - pill.offsetWidth / 2;
     if (animatePill && !reducedMotionRef.current && introDoneRef.current) {
       const currentTransform = getComputedStyle(pill).transform;
-      pill.animate(
+      const anim = pill.animate(
         [
           { transform: currentTransform === 'none' ? `translateX(${pillTargetX}px)` : currentTransform },
           { transform: `translateX(${pillTargetX}px)` }
         ],
-        { duration: 750, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' }
+        { duration: 500, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' }
       );
+      anim.onfinish = () => {
+        pill.style.transform = `translateX(${pillTargetX}px)`;
+        anim.cancel();
+      };
     } else {
       pill.style.transform = `translateX(${pillTargetX}px)`;
     }
@@ -481,18 +492,20 @@ export default function PerfumeHeroBanner({ products = [] }) {
         { transform: 'translateY(0%)', opacity: 1 },
         { transform: 'translateY(-100%)', opacity: 0 }
       ],
-      { duration: 260, easing: 'ease-in', fill: 'forwards' }
+      { duration: 170, easing: 'ease-in', fill: 'forwards' }
     );
     outAnim.onfinish = () => {
       setter(nextVal);
+      outAnim.cancel();
       requestAnimationFrame(() => {
-        el.animate(
+        const inAnim = el.animate(
           [
             { transform: 'translateY(100%)', opacity: 0 },
             { transform: 'translateY(0%)', opacity: 1 }
           ],
-          { duration: 420, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' }
+          { duration: 280, easing: 'cubic-bezier(.22, 1, .36, 1)' }
         );
+        inAnim.onfinish = () => inAnim.cancel();
       });
     };
   }, []);
@@ -535,29 +548,38 @@ export default function PerfumeHeroBanner({ products = [] }) {
       applyTheme(nextPerfume.theme, false);
       syncSelectorPosition(clamped, true);
 
-      // Bottle layers: old out (380ms), new in (820ms delayed 380ms)
+      // Bottle layers: crisp out (220ms), in (440ms delayed 140ms)
       const prevLayer = bottleLayerRefs.current[prevIdx];
       const nextLayer = bottleLayerRefs.current[clamped];
+      let prevAnim = null;
 
       if (prevLayer) {
-        prevLayer.animate(
+        prevLayer.classList.add('is-transitioning');
+        prevAnim = prevLayer.animate(
           [
             { transform: 'translateX(0%) rotate(0deg)', opacity: 1 },
-            { transform: `translateX(${-dir * 34}%) rotate(${-dir * 7}deg)`, opacity: 0 }
+            { transform: `translateX(${-dir * 32}%) rotate(${-dir * 6}deg)`, opacity: 0 }
           ],
-          { duration: 380, easing: 'cubic-bezier(.45, 0, .55, 1)', fill: 'forwards' }
+          { duration: 220, easing: 'cubic-bezier(.45, 0, .55, 1)', fill: 'forwards' }
         );
+        prevAnim.onfinish = () => {
+          prevLayer.classList.remove('is-transitioning');
+          prevAnim.cancel();
+        };
       }
 
       if (nextLayer) {
+        nextLayer.classList.add('is-transitioning');
         const inAnim = nextLayer.animate(
           [
-            { transform: `translateX(${dir * 34}%) rotate(${dir * 7}deg)`, opacity: 0 },
+            { transform: `translateX(${dir * 32}%) rotate(${dir * 6}deg)`, opacity: 0 },
             { transform: 'translateX(0%) rotate(0deg)', opacity: 1 }
           ],
-          { duration: 820, delay: 380, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both' }
+          { duration: 440, delay: 140, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both' }
         );
         inAnim.onfinish = () => {
+          nextLayer.classList.remove('is-transitioning');
+          inAnim.cancel();
           busyRef.current = false;
           if (queuedRef.current !== null && queuedRef.current !== idxRef.current) {
             const q = queuedRef.current;
@@ -570,14 +592,14 @@ export default function PerfumeHeroBanner({ products = [] }) {
       } else {
         setTimeout(() => {
           busyRef.current = false;
-        }, 1200);
+        }, 580);
       }
 
       // Shadow dip
       if (shadowInnerRef.current) {
         shadowInnerRef.current.animate(
-          [{ opacity: 1 }, { opacity: 0.35, offset: 0.35 }, { opacity: 1 }],
-          { duration: 1100, easing: 'ease-in-out' }
+          [{ opacity: 1 }, { opacity: 0.4, offset: 0.35 }, { opacity: 1 }],
+          { duration: 600, easing: 'ease-in-out' }
         );
       }
 
@@ -590,15 +612,11 @@ export default function PerfumeHeroBanner({ products = [] }) {
       const giant = giantRef.current;
       if (giant) {
         const oldChars = Array.from(giant.querySelectorAll('.ph-ch'));
-        const maxOutWait = Math.max(0, oldChars.length - 1) * 16 + 320;
+        const maxOutWait = Math.min(240, Math.max(0, oldChars.length - 1) * 10 + 170);
         oldChars.forEach((ch, k) => {
-          const curTf = getComputedStyle(ch).transform;
           ch.animate(
-            [
-              { transform: curTf === 'none' ? 'translateY(0%)' : curTf },
-              { transform: 'translateY(105%)' }
-            ],
-            { duration: 320, delay: k * 16, easing: 'cubic-bezier(.5, 0, .75, 0)', fill: 'forwards' }
+            [{ transform: 'translateY(0%)' }, { transform: 'translateY(105%)' }],
+            { duration: 170, delay: Math.min(80, k * 10), easing: 'cubic-bezier(.5, 0, .75, 0)', fill: 'forwards' }
           );
         });
 
@@ -610,10 +628,11 @@ export default function PerfumeHeroBanner({ products = [] }) {
             if (tokenRef.current !== myToken || !giantRef.current) return;
             const newChars = Array.from(giantRef.current.querySelectorAll('.ph-ch'));
             newChars.forEach((ch, k) => {
-              ch.animate(
+              const anim = ch.animate(
                 [{ transform: 'translateY(105%)' }, { transform: 'translateY(0%)' }],
-                { duration: 820, delay: k * 34, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'both' }
+                { duration: 480, delay: Math.min(180, k * 20), easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'both' }
               );
+              anim.onfinish = () => anim.cancel();
             });
           });
         }, maxOutWait);
@@ -643,7 +662,7 @@ export default function PerfumeHeroBanner({ products = [] }) {
     return () => cancelAnimationFrame(raf);
   }, [subtotal]);
 
-  // Initial mount: apply theme, measure giant word, run WAAPI load intro, start autoplay & rAF parallax/float
+  // Initial mount: apply theme, measure giant word, run crisp intro, visibility-aware rAF parallax/float
   useEffect(() => {
     reducedMotionRef.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     applyTheme(PERFUMES[START_INDEX].theme, true);
@@ -652,62 +671,86 @@ export default function PerfumeHeroBanner({ products = [] }) {
 
     let cancelled = false;
     let rafId = 0;
+    let isVisible = true;
+    let cachedU = 1;
+    let isMobileMode = false;
+    let pxNodes = [];
+    const finePointer = window.matchMedia('(pointer: fine)').matches;
+
+    const refreshMetrics = () => {
+      const stage = stageRef.current;
+      if (!stage) return;
+      cachedU = parseFloat(getComputedStyle(stage).getPropertyValue('--u')) || 1;
+      isMobileMode = window.innerWidth <= 820 || window.innerWidth <= window.innerHeight;
+      pxNodes = Array.from(stage.querySelectorAll('.ph-px')).map((el) => ({
+        el,
+        d: Number(el.getAttribute('data-d') || 0)
+      }));
+    };
+    refreshMetrics();
+
+    const tick = (now) => {
+      rafId = 0;
+      if (cancelled || !isVisible || document.hidden) return;
+
+      const uVal = cachedU;
+      const usePointer = !isMobileMode && finePointer;
+
+      if (usePointer) {
+        const pt = pointerTargetRef.current;
+        const pc = pointerCurrentRef.current;
+        pc.x += (pt.x - pc.x) * 0.09;
+        pc.y += (pt.y - pc.y) * 0.09;
+
+        for (let i = 0; i < pxNodes.length; i++) {
+          const { el, d } = pxNodes[i];
+          el.style.translate = `${(-pc.x * d * uVal).toFixed(2)}px ${(-pc.y * d * 0.6 * uVal).toFixed(2)}px`;
+        }
+      }
+
+      const bob = introDoneRef.current
+        ? Math.sin(((now - bobStartRef.current) / 4000) * Math.PI * 2)
+        : 0;
+
+      if (bottleFloatRef.current) {
+        const pc = pointerCurrentRef.current;
+        const rx = usePointer ? -pc.y * 5 : 0;
+        const ry = usePointer ? pc.x * 9 : 0;
+        const tx = usePointer ? pc.x * 8 * uVal : 0;
+        const ty = bob * -7 * uVal;
+        bottleFloatRef.current.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg)`;
+      }
+
+      if (shadowInnerRef.current && introDoneRef.current) {
+        shadowInnerRef.current.style.transform = `scale(${(1 + bob * 0.05).toFixed(3)}, 1)`;
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const ensureLoop = () => {
+      if (cancelled || reducedMotionRef.current || !introDoneRef.current || !isVisible || document.hidden) return;
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    };
+
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
 
     const startLoops = () => {
-      if (reducedMotionRef.current) return;
+      if (reducedMotionRef.current || cancelled) return;
       bobStartRef.current = performance.now();
 
-      // Autoplay every 4200ms (wrapping) until user interacts
       autoplayTimerRef.current = setInterval(() => {
-        if (autoplayStoppedRef.current) return;
+        if (autoplayStoppedRef.current || !isVisible || document.hidden) return;
         const next = (idxRef.current + 1) % PERFUMES.length;
         go(next, true);
       }, 4200);
 
-      const finePointer = window.matchMedia('(pointer: fine)').matches;
-      const tick = (now) => {
-        if (cancelled) return;
-        const stage = stageRef.current;
-        if (!stage) return;
-
-        const isMobile = window.innerWidth <= 820 || window.innerWidth <= window.innerHeight;
-        const uVal = parseFloat(getComputedStyle(stage).getPropertyValue('--u')) || 1;
-
-        // Smooth pointer easing
-        const pt = pointerTargetRef.current;
-        const pc = pointerCurrentRef.current;
-        pc.x += (pt.x - pc.x) * 0.07;
-        pc.y += (pt.y - pc.y) * 0.07;
-
-        // .ph-px depth parallax (desktop + fine pointers only)
-        if (!isMobile && finePointer) {
-          stage.querySelectorAll('.ph-px').forEach((el) => {
-            const d = Number(el.getAttribute('data-d') || 0);
-            el.style.translate = `${(-pc.x * d * uVal).toFixed(2)}px ${(-pc.y * d * 0.6 * uVal).toFixed(2)}px`;
-          });
-        }
-
-        // Bottle idle float + 3D tilt
-        const bob = introDoneRef.current
-          ? Math.sin(((now - bobStartRef.current) / 4200) * Math.PI * 2)
-          : 0;
-
-        if (bottleFloatRef.current) {
-          const rx = !isMobile && finePointer ? -pc.y * 5 : 0;
-          const ry = !isMobile && finePointer ? pc.x * 9 : 0;
-          const tx = !isMobile && finePointer ? pc.x * 8 * uVal : 0;
-          const ty = bob * -7 * uVal;
-          bottleFloatRef.current.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg)`;
-        }
-
-        if (shadowInnerRef.current && introDoneRef.current) {
-          shadowInnerRef.current.style.transform = `scale(${(1 + bob * 0.05).toFixed(4)}, 1)`;
-        }
-
-        rafId = requestAnimationFrame(tick);
-      };
-
-      rafId = requestAnimationFrame(tick);
+      ensureLoop();
     };
 
     const runIntro = () => {
@@ -723,120 +766,130 @@ export default function PerfumeHeroBanner({ products = [] }) {
 
       setPreIntro(false);
 
-      // Letters
       stage.querySelectorAll('.ph-ch').forEach((ch, k) => {
-        ch.animate(
+        const a = ch.animate(
           [{ transform: 'translateY(105%)' }, { transform: 'translateY(0%)' }],
-          { duration: 1000, delay: 120 + k * 45, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'backwards' }
+          { duration: 580, delay: 40 + Math.min(180, k * 22), easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'backwards' }
         );
+        a.onfinish = () => a.cancel();
       });
 
-      // Centerpiece drop & settle
       if (bottleFloatRef.current) {
-        bottleFloatRef.current.animate(
+        const a = bottleFloatRef.current.animate(
           [
-            { opacity: 0, transform: 'translateY(-14%) scale(.94) rotate(-4deg)' },
+            { opacity: 0, transform: 'translateY(-10%) scale(.95) rotate(-3deg)' },
             { opacity: 1, offset: 0.35 },
-            { transform: 'translateY(1.2%) scale(1.005) rotate(.4deg)', offset: 0.72 },
             { opacity: 1, transform: 'translateY(0%) scale(1) rotate(0deg)' }
           ],
-          { duration: 1500, delay: 380, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'backwards' }
+          { duration: 680, delay: 90, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' }
         );
+        a.onfinish = () => a.cancel();
       }
 
-      // Shadow
       if (shadowInnerRef.current) {
-        shadowInnerRef.current.animate(
+        const a = shadowInnerRef.current.animate(
           [
-            { opacity: 0, transform: 'scale(.5, .6)' },
+            { opacity: 0, transform: 'scale(.6, .7)' },
             { opacity: 1, transform: 'scale(1, 1)' }
           ],
-          { duration: 1300, delay: 520, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' }
+          { duration: 600, delay: 140, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' }
         );
+        a.onfinish = () => a.cancel();
       }
 
-      // Fade-ups
-      const fadeUp = (sel, delay, dist = 14, stagger = 0) => {
+      const fadeUp = (sel, delay, dist = 12, stagger = 0) => {
         stage.querySelectorAll(sel).forEach((el, k) => {
-          el.animate(
+          const a = el.animate(
             [
               { opacity: 0, transform: `translateY(calc(${dist} * var(--u)))` },
               { opacity: 1, transform: 'translateY(0)' }
             ],
-            { duration: 800, delay: delay + k * stagger, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' }
+            { duration: 460, delay: delay + k * stagger, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' }
           );
+          a.onfinish = () => a.cancel();
         });
       };
 
-      fadeUp('.ph-acct', 650, 14);
-      fadeUp('.ph-prodHeading', 720, 14);
-      fadeUp('.ph-row', 800, 12, 90);
-      fadeUp('.ph-desc', 1000, 14);
-      fadeUp('.ph-shipInner', 1080, 14);
-      fadeUp('.ph-actInner', 1120, 10, 70);
+      fadeUp('.ph-acct', 160, 12);
+      fadeUp('.ph-prodHeading', 180, 12);
+      fadeUp('.ph-row', 210, 10, 45);
+      fadeUp('.ph-desc', 280, 12);
+      fadeUp('.ph-shipInner', 320, 12);
+      fadeUp('.ph-actInner', 340, 8, 35);
 
-      // Arrows & thumbnails pop in
       stage.querySelectorAll('.ph-arrow, .ph-thumb').forEach((el, k) => {
         const isSel = el.classList.contains('is-selected');
-        const lift = window.innerWidth <= 820 ? -17 : -31;
+        const lift = window.innerWidth <= 820 ? -14 : -31;
         const endTf = isSel ? `translateY(calc(${lift} * var(--u))) scale(1)` : 'scale(1)';
-        const startTf = isSel ? `translateY(calc(${lift} * var(--u))) scale(.55)` : 'scale(.55)';
-        el.animate(
+        const startTf = isSel ? `translateY(calc(${lift} * var(--u))) scale(.65)` : 'scale(.65)';
+        const a = el.animate(
           [
             { opacity: 0, transform: startTf },
             { opacity: 1, transform: endTf }
           ],
-          { duration: 700, delay: 760 + k * 55, easing: 'cubic-bezier(.34, 1.56, .64, 1)', fill: 'backwards' }
+          { duration: 420, delay: 200 + Math.min(220, k * 20), easing: 'cubic-bezier(.34, 1.56, .64, 1)', fill: 'backwards' }
         );
+        a.onfinish = () => a.cancel();
       });
 
-      // Select pill clip-path reveal
       if (pillRef.current) {
-        pillRef.current.animate(
+        const a = pillRef.current.animate(
           [
             { opacity: 0, clipPath: 'inset(60% 0 0 0 round 999px)' },
             { opacity: 1, clipPath: 'inset(0 round 999px)' }
           ],
-          { duration: 700, delay: 980, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' }
+          { duration: 420, delay: 280, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' }
         );
+        a.onfinish = () => a.cancel();
       }
 
       setTimeout(() => {
         if (cancelled) return;
         introDoneRef.current = true;
         startLoops();
-      }, 1750);
+      }, 720);
     };
 
-    const waitReady = async () => {
-      const fontsReady = document.fonts ? document.fonts.ready : Promise.resolve();
-      const firstImgReady = new Promise((resolve) => {
-        const img = new Image();
-        img.onload = resolve;
-        img.onerror = resolve;
-        img.src = PERFUMES[START_INDEX].image;
-      });
-      const maxWait = new Promise((resolve) => setTimeout(resolve, 2500));
-      await Promise.race([Promise.all([fontsReady, firstImgReady]), maxWait]);
-      if (!cancelled) runIntro();
+    // Start reveal immediately after first frame paint (race with image decode max 90ms)
+    const firstImgReady = new Promise((resolve) => {
+      const img = new Image();
+      img.onload = resolve;
+      img.onerror = resolve;
+      img.src = PERFUMES[START_INDEX].image;
+    });
+    const maxWait = new Promise((resolve) => setTimeout(resolve, 90));
+    Promise.race([firstImgReady, maxWait]).then(() => {
+      if (!cancelled) requestAnimationFrame(runIntro);
+    });
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries[0]?.isIntersecting ?? true;
+        if (isVisible) ensureLoop();
+        else stopLoop();
+      },
+      { threshold: 0.02 }
+    );
+    if (stageRef.current) io.observe(stageRef.current);
+
+    const onVisChange = () => {
+      if (document.hidden) stopLoop();
+      else ensureLoop();
     };
-
-    const failsafe = setTimeout(() => {
-      if (!introDoneRef.current && !cancelled) runIntro();
-    }, 4000);
-
-    waitReady();
+    document.addEventListener('visibilitychange', onVisChange);
 
     const onResize = () => {
+      refreshMetrics();
       updateGiantScale(PERFUMES[idxRef.current].name);
       syncSelectorPosition(idxRef.current, false);
     };
-    window.addEventListener('resize', onResize);
+    window.addEventListener('resize', onResize, { passive: true });
 
     return () => {
       cancelled = true;
-      clearTimeout(failsafe);
-      cancelAnimationFrame(rafId);
+      stopLoop();
+      io.disconnect();
+      document.removeEventListener('visibilitychange', onVisChange);
       if (autoplayTimerRef.current) clearInterval(autoplayTimerRef.current);
       window.removeEventListener('resize', onResize);
     };
@@ -950,7 +1003,7 @@ export default function PerfumeHeroBanner({ products = [] }) {
     const requestStep = (dir) => {
       const now = performance.now();
       const elapsed = now - lastStepTs;
-      if (elapsed >= 1200) {
+      if (elapsed >= 420) {
         lastStepTs = now;
         go(idxRef.current + dir);
       } else {
@@ -964,7 +1017,7 @@ export default function PerfumeHeroBanner({ products = [] }) {
               lastStepTs = performance.now();
               go(idxRef.current + d);
             }
-          }, 1200 - elapsed);
+          }, 420 - elapsed);
         }
       }
     };
@@ -1199,6 +1252,9 @@ export default function PerfumeHeroBanner({ products = [] }) {
                   <img
                     src={p.image}
                     alt={p.name}
+                    loading={i === START_INDEX ? 'eager' : 'lazy'}
+                    decoding="async"
+                    fetchpriority={i === START_INDEX ? 'high' : 'low'}
                     referrerPolicy="no-referrer"
                     className="ph-flaconImg"
                     style={{ filter: p.filter }}
@@ -1246,6 +1302,8 @@ export default function PerfumeHeroBanner({ products = [] }) {
                   <img
                     src={p.image}
                     alt=""
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="ph-discImg"
                     style={{ filter: p.filter }}

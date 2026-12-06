@@ -78,9 +78,9 @@ export default function Home() {
             <Link key={c._id} to={`/shop?category=${c.slug}`} className="group relative overflow-hidden rounded-xl2 border border-ink/10 bg-surface">
               <div className="aspect-[4/5] bg-sprout/60 sm:aspect-[3/4]">
                 {c.image ? (
-                  <img src={imgSrc(c.image)} alt={c.name} referrerPolicy="no-referrer" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.06]" />
+                  <img src={imgSrc(c.image)} alt={c.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]" />
                 ) : (
-                  <div className="grid h-full place-items-center"><img src="/images/zaybor_logo.jpg" alt="Zaybor Perfume" referrerPolicy="no-referrer" className="h-14 w-14 rounded-lg object-cover opacity-70" /></div>
+                  <div className="grid h-full place-items-center"><img src="/images/zaybor_logo.jpg" alt="Zaybor Perfume" loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-14 w-14 rounded-lg object-cover opacity-70" /></div>
                 )}
               </div>
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent p-4 pt-12">

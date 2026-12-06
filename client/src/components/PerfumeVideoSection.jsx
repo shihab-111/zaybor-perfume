@@ -25,9 +25,9 @@ const FILMS = [
     poster: '/images/perfume_rose_crimson_1796572568988.jpg',
     to: '/shop?category=floral-and-rose',
     tint: 'rgba(190, 18, 60, 0.26)',
-    zoomFrom: 1.06,
-    zoomTo: 1.18,
-    panX: -16
+    zoomFrom: 1.05,
+    zoomTo: 1.16,
+    panX: -14
   },
   {
     id: 'noir-extrait',
@@ -52,7 +52,7 @@ const FILMS = [
     to: '/shop?category=amber-and-musk',
     tint: 'rgba(180, 83, 9, 0.22)',
     zoomFrom: 1.03,
-    zoomTo: 1.16,
+    zoomTo: 1.15,
     panX: -12
   },
   {
@@ -75,155 +75,112 @@ function formatClock(sec) {
   return `0:${String(s).padStart(2, '0')}`;
 }
 
-function VideoReelCard({ film, activeId, onActivate }) {
-  const videoRef = useRef(null);
+function VideoReelCard({ film, activeId, sectionVisible, onActivate }) {
+  const imgRef = useRef(null);
+  const barRef = useRef(null);
+  const animRef = useRef(null);
+  const elapsedRef = useRef(0);
+
   const [playing, setPlaying] = useState(film.id === 'velvet-oud');
   const [muted, setMuted] = useState(true);
-  const [progress, setProgress] = useState(0);
-  const [streamReady, setStreamReady] = useState(false);
+  const [clockSec, setClockSec] = useState(0);
 
-  // Sync with parent active card if another video is manually started
+  // Sync with parent active card if another reel is manually started
   useEffect(() => {
     if (activeId && activeId !== film.id && playing) {
       setPlaying(false);
     }
   }, [activeId, film.id, playing]);
 
-  // Synthesize real HTML5 video frames via offscreen canvas captureStream
+  // GPU-composited Ken Burns motion via WAAPI (0% CPU rasterization, paused offscreen)
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video || typeof HTMLCanvasElement.prototype.captureStream !== 'function') return;
+    const el = imgRef.current;
+    if (!el) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    const canvas = document.createElement('canvas');
-    canvas.width = 540;
-    canvas.height = 840;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.src = film.poster;
-
-    let rafId = 0;
-    let stream = null;
-    let elapsed = 0;
-    let lastTs = performance.now();
-
-    const particles = Array.from({ length: 16 }, (_, idx) => ({
-      x: ((idx * 67) % 100) / 100,
-      y: ((idx * 43) % 100) / 100,
-      r: 1.2 + (idx % 3) * 0.9,
-      speed: 0.015 + (idx % 4) * 0.008
-    }));
-
-    const renderFrame = (now) => {
-      const dt = Math.min(0.1, (now - lastTs) / 1000);
-      lastTs = now;
-      if (playing) {
-        elapsed = (elapsed + dt) % film.duration;
-        setProgress(elapsed / film.duration);
+    const anim = el.animate(
+      [
+        { transform: `translate3d(${(-film.panX * 0.5).toFixed(1)}px, 0, 0) scale(${film.zoomFrom})` },
+        { transform: `translate3d(${(film.panX * 0.5).toFixed(1)}px, 0, 0) scale(${film.zoomTo})` },
+        { transform: `translate3d(${(-film.panX * 0.5).toFixed(1)}px, 0, 0) scale(${film.zoomFrom})` }
+      ],
+      {
+        duration: film.duration * 1000,
+        iterations: Infinity,
+        easing: 'ease-in-out'
       }
-
-      const t = elapsed / film.duration;
-      const ease = 0.5 - 0.5 * Math.cos(t * Math.PI * 2);
-      const scale = film.zoomFrom + (film.zoomTo - film.zoomFrom) * ease;
-      const shiftX = (ease - 0.5) * film.panX;
-
-      ctx.fillStyle = '#0A0507';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      if (img.complete && img.naturalWidth > 0) {
-        const imgAspect = img.naturalWidth / img.naturalHeight;
-        const boxAspect = canvas.width / canvas.height;
-        let dw = canvas.width;
-        let dh = canvas.height;
-        if (imgAspect > boxAspect) {
-          dh = canvas.height * scale;
-          dw = dh * imgAspect;
-        } else {
-          dw = canvas.width * scale;
-          dh = dw / imgAspect;
-        }
-        const dx = (canvas.width - dw) / 2 + shiftX;
-        const dy = (canvas.height - dh) / 2;
-        ctx.drawImage(img, dx, dy, dw, dh);
-      }
-
-      // Subtle atmospheric deep-maroon vignette + drifting light motes
-      const grad = ctx.createRadialGradient(
-        canvas.width * 0.5,
-        canvas.height * 0.35,
-        60,
-        canvas.width * 0.5,
-        canvas.height * 0.5,
-        canvas.height * 0.75
-      );
-      grad.addColorStop(0, film.tint);
-      grad.addColorStop(1, 'rgba(10, 5, 7, 0.55)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      ctx.fillStyle = 'rgba(253, 164, 175, 0.28)';
-      particles.forEach((p) => {
-        const py = ((p.y - t * p.speed * 10) % 1 + 1) % 1;
-        ctx.beginPath();
-        ctx.arc(p.x * canvas.width, py * canvas.height, p.r, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      rafId = requestAnimationFrame(renderFrame);
-    };
-
-    try {
-      stream = canvas.captureStream(24);
-      video.srcObject = stream;
-      video.play().catch(() => {});
-      setStreamReady(true);
-      rafId = requestAnimationFrame(renderFrame);
-    } catch {
-      setStreamReady(false);
-    }
+    );
+    animRef.current = anim;
+    if (!playing || !sectionVisible) anim.pause();
 
     return () => {
-      cancelAnimationFrame(rafId);
-      if (stream) stream.getTracks().forEach((tr) => tr.stop());
+      anim.cancel();
+      animRef.current = null;
     };
-  }, [film, playing]);
+  }, [film.duration, film.panX, film.zoomFrom, film.zoomTo]);
+
+  useEffect(() => {
+    const anim = animRef.current;
+    if (!anim) return;
+    if (playing && sectionVisible) anim.play();
+    else anim.pause();
+  }, [playing, sectionVisible]);
+
+  // Lightweight progress bar & 1Hz clock update ONLY while playing AND visible
+  useEffect(() => {
+    if (!playing || !sectionVisible) return;
+
+    let rafId = 0;
+    let lastTs = performance.now();
+    let lastWholeSec = Math.floor(elapsedRef.current);
+
+    const tick = (now) => {
+      const dt = Math.min(0.1, (now - lastTs) / 1000);
+      lastTs = now;
+      elapsedRef.current = (elapsedRef.current + dt) % film.duration;
+
+      const pct = elapsedRef.current / film.duration;
+      if (barRef.current) {
+        barRef.current.style.transform = `scaleX(${pct.toFixed(4)})`;
+      }
+      const wholeSec = Math.floor(elapsedRef.current);
+      if (wholeSec !== lastWholeSec) {
+        lastWholeSec = wholeSec;
+        setClockSec(wholeSec);
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [film.duration, playing, sectionVisible]);
 
   const togglePlay = () => {
     const next = !playing;
     setPlaying(next);
     if (next) onActivate(film.id);
-    if (videoRef.current) {
-      if (next) videoRef.current.play().catch(() => {});
-      else videoRef.current.pause();
-    }
   };
 
   return (
     <article className="group relative flex w-[78vw] max-w-[295px] shrink-0 snap-start flex-col overflow-hidden rounded-xl2 border border-ink/12 bg-surface shadow-soft sm:w-[300px] sm:max-w-none lg:w-[320px]">
       <div className="relative aspect-[9/14] w-full overflow-hidden bg-wash">
         <img
+          ref={imgRef}
           src={film.poster}
           alt={film.title}
+          loading="lazy"
+          decoding="async"
           referrerPolicy="no-referrer"
-          className={`h-full w-full object-cover transition-transform duration-1000 ${
-            playing && !streamReady ? 'scale-110' : 'scale-100'
-          }`}
-        />
-        <video
-          ref={videoRef}
-          poster={film.poster}
-          playsInline
-          loop
-          muted={muted}
-          aria-label={`${film.title} perfume film`}
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${
-            streamReady ? 'opacity-100' : 'opacity-0'
-          }`}
+          className="h-full w-full object-cover will-change-transform"
         />
 
-        {/* Scrim for guaranteed 4.5:1+ legibility */}
+        {/* Atmospheric vignette + scrim for guaranteed legibility */}
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background: `radial-gradient(circle at 50% 35%, ${film.tint}, rgba(10, 5, 7, 0.52))`
+          }}
+        />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/20" />
 
         {/* Top control bar: Play/Pause + Sound */}
@@ -232,7 +189,7 @@ function VideoReelCard({ film, activeId, onActivate }) {
             type="button"
             onClick={togglePlay}
             aria-label={playing ? `Pause ${film.title}` : `Play ${film.title}`}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur-md transition-colors hover:border-leaf-700 hover:bg-leaf"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur-sm transition-colors hover:border-leaf-700 hover:bg-leaf"
           >
             {playing ? <Pause size={16} /> : <Play size={16} className="translate-x-[1px]" />}
           </button>
@@ -241,7 +198,7 @@ function VideoReelCard({ film, activeId, onActivate }) {
             type="button"
             onClick={() => setMuted((m) => !m)}
             aria-label={muted ? 'Unmute video' : 'Mute video'}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white/85 backdrop-blur-md transition-colors hover:text-white"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white/85 backdrop-blur-sm transition-colors hover:text-white"
           >
             {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
           </button>
@@ -255,12 +212,12 @@ function VideoReelCard({ film, activeId, onActivate }) {
           className="absolute inset-x-0 bottom-36 top-16 cursor-pointer focus-visible:ring-inset"
         />
 
-        {/* Bottom editorial info & progress bar */}
+        {/* Bottom editorial info & composited progress bar */}
         <div className="absolute inset-x-0 bottom-0 p-5">
           <div className="flex items-center justify-between text-xs text-white/75 tabular-nums">
             <span>{film.family}</span>
             <span>
-              {formatClock(progress * film.duration)} / {formatClock(film.duration)}
+              {formatClock(clockSec)} / {formatClock(film.duration)}
             </span>
           </div>
 
@@ -271,11 +228,11 @@ function VideoReelCard({ film, activeId, onActivate }) {
             {film.notes}
           </p>
 
-          {/* Progress track */}
           <div className="mt-3.5 h-1 w-full overflow-hidden rounded-full bg-white/20">
             <div
-              className="h-full rounded-full bg-leaf-700 transition-[width] duration-150"
-              style={{ width: `${Math.round(progress * 100)}%` }}
+              ref={barRef}
+              className="h-full w-full origin-left rounded-full bg-leaf-700"
+              style={{ transform: 'scaleX(0)' }}
             />
           </div>
 
@@ -292,16 +249,31 @@ function VideoReelCard({ film, activeId, onActivate }) {
 }
 
 export default function PerfumeVideoSection() {
+  const sectionRef = useRef(null);
   const railRef = useRef(null);
   const [activeId, setActiveId] = useState('velvet-oud');
+  const [sectionVisible, setSectionVisible] = useState(false);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        setSectionVisible(entries[0]?.isIntersecting ?? false);
+      },
+      { threshold: 0.05, rootMargin: '100px 0px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const scrollBy = (dir) => {
     if (!railRef.current) return;
-    railRef.current.scrollBy({ left: dir * 340, behavior: 'smooth' });
+    railRef.current.scrollBy({ left: dir * 320, behavior: 'smooth' });
   };
 
   return (
-    <section className="wrap mt-24" aria-labelledby="scent-films-heading">
+    <section ref={sectionRef} className="wrap mt-20 md:mt-24" aria-labelledby="scent-films-heading">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2
@@ -344,6 +316,7 @@ export default function PerfumeVideoSection() {
             key={film.id}
             film={film}
             activeId={activeId}
+            sectionVisible={sectionVisible}
             onActivate={setActiveId}
           />
         ))}

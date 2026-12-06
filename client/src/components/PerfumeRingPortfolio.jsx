@@ -563,9 +563,9 @@ export default function PerfumeRingPortfolio({ products = [] }) {
     gl.enableVertexAttribArray(bPosLoc);
     gl.vertexAttribPointer(bPosLoc, 2, gl.FLOAT, false, 0, 0);
 
-    // 12x14 grid mesh (CW front faces)
-    const COLS = 12;
-    const ROWS = 14;
+    // 10x10 grid mesh (CW front faces) — light vertex count with smooth cylindrical curvature
+    const COLS = 10;
+    const ROWS = 10;
     const verts = [];
     const indices = [];
     for (let r = 0; r <= ROWS; r++) {
@@ -638,12 +638,15 @@ export default function PerfumeRingPortfolio({ products = [] }) {
 
     // Load local perfume photography into mipmapped textures
     const uniqueUrls = [...new Set(PRINTS_DATA.map((p) => p.image))];
+    let wakeLoop = () => {};
     uniqueUrls.forEach((url) => {
       const img = new Image();
       img.crossOrigin = 'anonymous';
+      img.decoding = 'async';
       img.onload = () => {
         const entry = uploadCanvasTexture(img);
         texMap.set(url, entry);
+        wakeLoop();
       };
       img.src = url;
     });
@@ -740,7 +743,27 @@ export default function PerfumeRingPortfolio({ products = [] }) {
       prevRingPx: null,
       prevPrevRingPx: null,
       hiddenArr: [],
-      visitorUrls: []
+      visitorUrls: [],
+      cachedAvoidRects: [],
+      cachedHeadingTop: null,
+      cachedThumbRowW: 240,
+      cachedThumbH: 42
+    };
+
+    const refreshDomRects = () => {
+      const sRect = section.getBoundingClientRect();
+      sim.cachedAvoidRects = [wordmarkRef.current, controlsRef.current, captionRef.current]
+        .filter(Boolean)
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return { l: r.left - sRect.left - 8, r: r.right - sRect.left + 8, t: r.top - sRect.top - 8, b: r.bottom - sRect.top + 8 };
+        });
+      const headingEl = projectRef.current?.querySelector('.pr-projHeading');
+      sim.cachedHeadingTop = headingEl ? headingEl.getBoundingClientRect().top - sRect.top : null;
+      if (thumbsWrapRef.current) {
+        sim.cachedThumbRowW = thumbsWrapRef.current.offsetWidth || 240;
+        sim.cachedThumbH = thumbsWrapRef.current.offsetHeight || 42;
+      }
     };
 
     const computeLayout = (resetHistory = true) => {
@@ -748,32 +771,36 @@ export default function PerfumeRingPortfolio({ products = [] }) {
       const H = section.clientHeight || 720;
       sim.W = W;
       sim.H = H;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const tier = W / H <= 1.05 ? 'tall' : H <= 520 || W <= 860 ? 'short' : 'wide';
+      const rawDpr = window.devicePixelRatio || 1;
+      const dpr = tier === 'tall' ? Math.min(1.5, rawDpr) : Math.min(1.75, rawDpr);
       canvas.width = Math.max(1, Math.round(W * dpr));
       canvas.height = Math.max(1, Math.round(H * dpr));
-
-      const tier = W / H <= 1.05 ? 'tall' : H <= 520 || W <= 860 ? 'short' : 'wide';
       sim.tier = tier;
+      const fovDeg = tier === 'tall' ? 37 : 30;
+      const tanHalfFov = Math.tan(((fovDeg * 0.5) * Math.PI) / 180);
+      sim.fovDeg = fovDeg;
       const S =
         tier === 'tall'
-          ? Math.min((0.46 * H) / 504, W / 430)
+          ? Math.min((0.40 * H) / 504, W / 490)
           : Math.min(W / 1180, Math.min(0.56 * H, Math.max(560, 0.315 * W)) / 504);
       sim.S = S;
       sim.H0 = 504 * S;
       sim.U = Math.max(S, 0.68);
-      sim.D = (H / 2) / Math.tan((15 * Math.PI) / 180);
+      sim.D = (H / 2) / tanHalfFov;
 
       const list = printsRef.current;
       let cursor = 0;
+      const gapMult = tier === 'tall' ? 0.62 : 1;
       const items = list.map((p) => {
         const w = p.w * S;
         const h = p.h * S;
-        const g = p.gap * S;
+        const g = p.gap * S * gapMult;
         const center = cursor + w / 2;
         cursor += w + g;
         return { w, h, g, center };
       });
-      const minCirc = 2 * Math.PI * 420 * S;
+      const minCirc = 2 * Math.PI * (tier === 'tall' ? 320 : 420) * S;
       const circ = Math.max(cursor, minCirc);
       if (circ > cursor && items.length > 0) {
         const extra = (circ - cursor) / items.length;
@@ -805,8 +832,8 @@ export default function PerfumeRingPortfolio({ products = [] }) {
       const liftGoal = -sim.H0 * (0.546 - 0.322 * steep);
       const distGoal = Math.max(
         sim.R + sim.D,
-        (2 * sim.R * Math.abs(Math.sin(pRad)) + sim.H0 * Math.cos(pRad)) / (0.92 * 2 * Math.tan((15 * Math.PI) / 180)),
-        W < H ? (2 * sim.R * Math.abs(Math.sin(pRad))) / (0.92 * 2 * Math.tan((15 * Math.PI) / 180) * (W / H)) : 0
+        (2 * sim.R * Math.abs(Math.sin(pRad)) + sim.H0 * Math.cos(pRad)) / (0.92 * 2 * tanHalfFov),
+        W < H ? (1.72 * sim.R) / (2 * tanHalfFov * (W / H)) : 0
       );
       if (sim.openState === 'closed') {
         sim.lift = sim.liftGoalSoft = liftGoal;
@@ -814,6 +841,8 @@ export default function PerfumeRingPortfolio({ products = [] }) {
         sim.liftVel = 0;
         sim.distVel = 0;
       }
+      refreshDomRects();
+      wakeLoop();
     };
 
     const posToPx = (posFloat) => {
@@ -855,13 +884,11 @@ export default function PerfumeRingPortfolio({ products = [] }) {
         const zoom = Math.max(0.4, Math.min(room / item.h, (0.39 * W) / item.w));
         return { zoom, centerX: 0.235 * W, top: 72 + (room - zoom * item.h) / 2 };
       }
-      // tall / mobile portrait — measure actual heading top inside section
-      const head = W <= 560 ? 86 : 74;
-      const headingEl = projectRef.current?.querySelector('.pr-projHeading');
-      const secRect = section.getBoundingClientRect();
-      const headingTop = headingEl ? headingEl.getBoundingClientRect().top - secRect.top : H * 0.56;
-      const textTop = Math.max(H * 0.48, Math.min(H * 0.64, headingTop));
-      const room = Math.max(110, textTop - 16 - (thumbH + 10) - head);
+      // tall / mobile portrait — use cached heading top (zero per-frame reflow)
+      const head = W <= 560 ? 54 : 64;
+      const headingTop = sim.cachedHeadingTop !== null ? sim.cachedHeadingTop : H * 0.56;
+      const textTop = Math.max(H * 0.45, Math.min(H * 0.62, headingTop));
+      const room = Math.max(105, textTop - 12 - (thumbH + 8) - head);
       const zoom = Math.max(0.48, Math.min(room / item.h, (0.72 * W) / item.w));
       return { zoom, centerX: W / 2, top: head + (room - zoom * item.h) / 2 };
     };
@@ -893,9 +920,11 @@ export default function PerfumeRingPortfolio({ products = [] }) {
       sim.pTarget = 1;
       sim.pElapsed = 0;
       sim.pDelay = 0;
-      sim.pDur = reducedMotionRef.current ? 0.01 : 1.15;
+      sim.pDur = reducedMotionRef.current ? 0.01 : 0.85;
       sim.veilMinOpen = sim.veilB;
       sim.dragPan = 0;
+      wakeLoop();
+      requestAnimationFrame(refreshDomRects);
       sim.soakFromUrl = printsRef.current[targetIdx].image;
       sim.soakToUrl = null;
       sim.soakActive = false;
@@ -962,9 +991,10 @@ export default function PerfumeRingPortfolio({ products = [] }) {
       sim.pStart = sim.P;
       sim.pTarget = 0;
       sim.pElapsed = 0;
-      sim.pDelay = reducedMotionRef.current ? 0 : 0.04;
-      sim.pDur = reducedMotionRef.current ? 0.01 : 0.95;
+      sim.pDelay = reducedMotionRef.current ? 0 : 0.03;
+      sim.pDur = reducedMotionRef.current ? 0.01 : 0.72;
       sim.tiltGoalDeg = 0;
+      wakeLoop();
       if (wasFullyOpen) {
         sim.tiltDeg = 0;
         sim.tiltGoalSoft = 0;
@@ -1015,6 +1045,7 @@ export default function PerfumeRingPortfolio({ products = [] }) {
       sim.soakToUrl = nextUrl;
       sim.soakStart = performance.now() / 1000;
       sim.soakActive = true;
+      wakeLoop();
     };
 
     const stepPrint = (dir) => {
@@ -1022,8 +1053,9 @@ export default function PerfumeRingPortfolio({ products = [] }) {
         closeProject();
         return;
       }
-      const dur = reducedMotionRef.current ? 0.01 : 0.72;
+      const dur = reducedMotionRef.current ? 0.01 : 0.55;
       sim.glides.push({ delta: dir, cur: 0, elapsed: 0, dur });
+      wakeLoop();
     };
 
     const toggleDark = () => {
@@ -1049,6 +1081,7 @@ export default function PerfumeRingPortfolio({ products = [] }) {
 
       if (reducedMotionRef.current) {
         sim.dropActive = false;
+        wakeLoop();
         return;
       }
 
@@ -1057,10 +1090,12 @@ export default function PerfumeRingPortfolio({ products = [] }) {
       sim.dropStart = performance.now() / 1000;
       sim.dropActive = true;
       section.classList.add('is-dropping');
+      wakeLoop();
     };
 
     const setFrontView = () => {
       sim.tiltGoalDeg = 0;
+      wakeLoop();
     };
 
     const loadVisitorFiles = async (fileList) => {
@@ -1192,12 +1227,14 @@ export default function PerfumeRingPortfolio({ products = [] }) {
 
       const cur = ((Math.round(sim.target) % printsRef.current.length) + printsRef.current.length) % printsRef.current.length;
       const stepPx = (sim.layout[cur]?.w || 260) + (sim.layout[cur]?.g || 48);
-      sim.stiffness = 38;
+      sim.stiffness = 42;
       sim.target += dx / stepPx;
+      wakeLoop();
       clearTimeout(sim.snapTimer);
       sim.snapTimer = setTimeout(() => {
         sim.target = Math.round(sim.target);
-      }, 140);
+        wakeLoop();
+      }, 110);
     };
 
     let activePointerId = null;
@@ -1221,6 +1258,7 @@ export default function PerfumeRingPortfolio({ products = [] }) {
       sim.dragStartPan = sim.dragPan;
       sim.dragSamples = [{ x: e.clientX, t: performance.now() / 1000 }];
       setIsGrabbing(true);
+      wakeLoop();
     };
 
     const onPointerMove = (e) => {
@@ -1292,7 +1330,7 @@ export default function PerfumeRingPortfolio({ products = [] }) {
         const py = e.clientY - rect.top;
         const k = (1 - sim.P * sim.P) / Math.max(1, sim.R);
         const lensShiftNdcY = (2 * (0.0714 * sim.H0 * (1 - (1 - Math.cos((sim.tiltDeg * Math.PI) / 180))) * (1 - sim.P))) / sim.H;
-        const proj = makePerspective((30 * Math.PI) / 180, sim.W / sim.H, 20, 16000, lensShiftNdcY);
+        const proj = makePerspective(((sim.fovDeg || 30) * Math.PI) / 180, sim.W / sim.H, 20, 16000, lensShiftNdcY);
         const pRad = ((sim.tiltDeg * Math.PI) / 180) * (1 - sim.P);
         const pan = 0;
         const view = makeLookAt([pan, sim.lift + Math.sin(pRad) * sim.distance, Math.cos(pRad) * sim.distance], [pan, sim.lift, 0]);
@@ -1378,9 +1416,11 @@ export default function PerfumeRingPortfolio({ products = [] }) {
       } else if (e.key === 'ArrowUp' && sim.openState === 'closed') {
         e.preventDefault();
         sim.tiltGoalDeg = clamp(sim.tiltGoalDeg - 12, -78, 84);
+        wakeLoop();
       } else if (e.key === 'ArrowDown' && sim.openState === 'closed') {
         e.preventDefault();
         sim.tiltGoalDeg = clamp(sim.tiltGoalDeg + 12, -78, 84);
+        wakeLoop();
       } else if ((e.key === 'Enter' || e.key === ' ') && document.activeElement === canvas) {
         e.preventDefault();
         if (sim.openState === 'closed') {
@@ -1478,8 +1518,13 @@ export default function PerfumeRingPortfolio({ products = [] }) {
 
     let lastTs = performance.now() / 1000;
     let rafId = 0;
+    let isSectionVisible = true;
+    let railPosArr = new Float32Array(2048);
+    let railHintArr = new Float32Array(2048);
 
     const frame = (nowMs) => {
+      rafId = 0;
+      if (!isSectionVisible || document.hidden) return;
       const now = nowMs / 1000;
       const frameDt = clamp(now - lastTs, 1 / 240, 1 / 30);
       lastTs = now;
@@ -1627,11 +1672,12 @@ export default function PerfumeRingPortfolio({ products = [] }) {
 
         const pRad = sim.pitch;
         const steep = 1 - Math.cos(pRad);
+        const tanHalfFov = Math.tan((((sim.fovDeg || 30) * 0.5) * Math.PI) / 180);
         const box = sim.openIdx !== null ? getOpenBox(sim.openIdx) : { zoom: 1, centerX: sim.W * 0.27, top: sim.H / 2 - sim.H0 / 2 };
         const ringDist = Math.max(
           sim.R + sim.D,
-          (2 * sim.R * Math.abs(Math.sin(pRad)) + sim.H0 * Math.cos(pRad)) / (0.92 * 2 * Math.tan((15 * Math.PI) / 180)),
-          sim.W < sim.H ? (2 * sim.R * Math.abs(Math.sin(pRad))) / (0.92 * 2 * Math.tan((15 * Math.PI) / 180) * (sim.W / sim.H)) : 0
+          (2 * sim.R * Math.abs(Math.sin(pRad)) + sim.H0 * Math.cos(pRad)) / (0.92 * 2 * tanHalfFov),
+          sim.W < sim.H ? (1.72 * sim.R) / (2 * tanHalfFov * (sim.W / sim.H)) : 0
         );
         const openDist = sim.R + sim.D / box.zoom;
         const distTarget = ringDist * (1 - sim.P) + openDist * sim.P;
@@ -1669,11 +1715,13 @@ export default function PerfumeRingPortfolio({ products = [] }) {
         if (curCap !== prevCapIdxRef.current) {
           prevCapIdxRef.current = curCap;
           setCaptionIndex(curCap);
+          requestAnimationFrame(refreshDomRects);
           if (capTitleRef.current && !reducedMotionRef.current) {
-            capTitleRef.current.animate(
+            const anim = capTitleRef.current.animate(
               [{ transform: 'translateY(105%)' }, { transform: 'translateY(0%)' }],
-              { duration: 900, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'both' }
+              { duration: 680, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'both' }
             );
+            anim.onfinish = () => anim.cancel();
           }
         }
       }
@@ -1736,7 +1784,7 @@ export default function PerfumeRingPortfolio({ products = [] }) {
       const steep = 1 - Math.cos(sim.pitch);
       const lensShiftPx = 0.0714 * sim.H0 * (1 - steep) * (1 - sim.P);
       const lensShiftNdcY = (2 * lensShiftPx) / sim.H;
-      const proj = makePerspective((30 * Math.PI) / 180, sim.W / sim.H, 20, 16000, lensShiftNdcY);
+      const proj = makePerspective(((sim.fovDeg || 30) * Math.PI) / 180, sim.W / sim.H, 20, 16000, lensShiftNdcY);
       const box = sim.openIdx !== null ? getOpenBox(sim.openIdx) : { zoom: 1, centerX: sim.W * 0.27, top: sim.H / 2 - sim.H0 / 2 };
       const openPan = sim.W / 2 - box.centerX;
       const pan = ((openPan + sim.dragPan) / Math.max(0.2, sim.zoom)) * sim.P;
@@ -1868,12 +1916,24 @@ export default function PerfumeRingPortfolio({ products = [] }) {
         gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
       }
 
-      // 3. Rail dots & center marker
-      const railPositions = [];
-      const railHints = [];
+      // 3. Rail dots & center marker (zero-GC pre-allocated typed arrays)
       const dotSize = 6.6 * sim.U;
       const dotRadius = dotSize * 0.5;
       const dotCenterY = 12.5 * sim.U;
+
+      // Estimate max floats needed (dots + marker)
+      let estFloats = 36;
+      for (let i = 0; i < n; i++) {
+        const it = sim.layout[i];
+        const nextIt = sim.layout[(i + 1) % n];
+        const dist = it.w / 2 + it.g + nextIt.w / 2;
+        estFloats += Math.max(1, Math.round(dist / (16 * sim.U))) * 30 * 3;
+      }
+      if (railPosArr.length < estFloats) {
+        railPosArr = new Float32Array(estFloats + 512);
+        railHintArr = new Float32Array(estFloats + 512);
+      }
+      let pPtr = 0;
 
       for (let i = 0; i < n; i++) {
         const it = sim.layout[i];
@@ -1909,23 +1969,35 @@ export default function PerfumeRingPortfolio({ products = [] }) {
             const lx1 = Math.cos(a1) * dotRadius + (Math.sin(a1) > 0 ? shear * Math.sin(a1) : 0);
             const ly1 = Math.sin(a1) * dotRadius;
 
-            railPositions.push(cx, dotCenterY, cz);
-            railPositions.push(cx + nz * lx1, dotCenterY + ly1, cz - nx * lx1);
-            railPositions.push(cx + nz * lx0, dotCenterY + ly0, cz - nx * lx0);
-            railHints.push(farSide, 1, 0, farSide, 1, 0, farSide, 1, 0);
+            railPosArr[pPtr] = cx; railPosArr[pPtr + 1] = dotCenterY; railPosArr[pPtr + 2] = cz;
+            railPosArr[pPtr + 3] = cx + nz * lx1; railPosArr[pPtr + 4] = dotCenterY + ly1; railPosArr[pPtr + 5] = cz - nx * lx1;
+            railPosArr[pPtr + 6] = cx + nz * lx0; railPosArr[pPtr + 7] = dotCenterY + ly0; railPosArr[pPtr + 8] = cz - nx * lx0;
+            railHintArr[pPtr] = farSide; railHintArr[pPtr + 1] = 1; railHintArr[pPtr + 2] = 0;
+            railHintArr[pPtr + 3] = farSide; railHintArr[pPtr + 4] = 1; railHintArr[pPtr + 5] = 0;
+            railHintArr[pPtr + 6] = farSide; railHintArr[pPtr + 7] = 1; railHintArr[pPtr + 8] = 0;
+            pPtr += 9;
           }
         }
       }
 
-      // Marker at front center (16U square in ink, inner inset 3.5U in page color)
+      // Marker at front center
       const mh = 8 * sim.U;
       const mi = 8 * sim.U - 3.5 * sim.U;
       const mZOuter = sim.R + 1.5;
       const mZInner = sim.R + 2.5;
       const pushQuad = (half, zPos, kindVal) => {
-        railPositions.push(-half, dotCenterY + half, zPos, half, dotCenterY + half, zPos, half, dotCenterY - half, zPos);
-        railPositions.push(-half, dotCenterY + half, zPos, half, dotCenterY - half, zPos, -half, dotCenterY - half, zPos);
-        for (let k = 0; k < 6; k++) railHints.push(0, kindVal, 0);
+        railPosArr[pPtr] = -half; railPosArr[pPtr + 1] = dotCenterY + half; railPosArr[pPtr + 2] = zPos;
+        railPosArr[pPtr + 3] = half; railPosArr[pPtr + 4] = dotCenterY + half; railPosArr[pPtr + 5] = zPos;
+        railPosArr[pPtr + 6] = half; railPosArr[pPtr + 7] = dotCenterY - half; railPosArr[pPtr + 8] = zPos;
+        railPosArr[pPtr + 9] = -half; railPosArr[pPtr + 10] = dotCenterY + half; railPosArr[pPtr + 11] = zPos;
+        railPosArr[pPtr + 12] = half; railPosArr[pPtr + 13] = dotCenterY - half; railPosArr[pPtr + 14] = zPos;
+        railPosArr[pPtr + 15] = -half; railPosArr[pPtr + 16] = dotCenterY - half; railPosArr[pPtr + 17] = zPos;
+        for (let k = 0; k < 18; k += 3) {
+          railHintArr[pPtr + k] = 0;
+          railHintArr[pPtr + k + 1] = kindVal;
+          railHintArr[pPtr + k + 2] = 0;
+        }
+        pPtr += 18;
       };
       pushQuad(mh, mZOuter, 0);
       pushQuad(mi, mZInner, -1);
@@ -1933,9 +2005,9 @@ export default function PerfumeRingPortfolio({ products = [] }) {
       gl.useProgram(railProg);
       gl.bindVertexArray(railVao);
       gl.bindBuffer(gl.ARRAY_BUFFER, railPosBuf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(railPositions), gl.DYNAMIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER, railPosArr.subarray(0, pPtr), gl.DYNAMIC_DRAW);
       gl.bindBuffer(gl.ARRAY_BUFFER, railHintBuf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(railHints), gl.DYNAMIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER, railHintArr.subarray(0, pPtr), gl.DYNAMIC_DRAW);
       gl.uniformMatrix4fv(uRail.vp, false, vp);
       gl.uniform2f(uRail.res, sim.W, sim.H);
       gl.uniform3fv(uRail.oldPage, sim.oldTheme.pageRgb);
@@ -1949,16 +2021,10 @@ export default function PerfumeRingPortfolio({ products = [] }) {
       gl.uniform1f(uRail.dropMaxR, sim.dropMaxR);
       gl.uniform1f(uRail.time, now);
       gl.uniform1f(uRail.veil, sim.veilB);
-      gl.drawArrays(gl.TRIANGLES, 0, railPositions.length / 3);
+      gl.drawArrays(gl.TRIANGLES, 0, pPtr / 3);
 
-      // 4. Update DOM numbers overlay
-      const sRect = section.getBoundingClientRect();
-      const avoidRects = [wordmarkRef.current, controlsRef.current, captionRef.current]
-        .filter(Boolean)
-        .map((el) => {
-          const r = el.getBoundingClientRect();
-          return { l: r.left - sRect.left - 8, r: r.right - sRect.left + 8, t: r.top - sRect.top - 8, b: r.bottom - sRect.top + 8 };
-        });
+      // 4. Update DOM numbers overlay (using cached avoidRects — zero forced reflow)
+      const avoidRects = sim.cachedAvoidRects;
       const frontIdx = ((Math.round(sim.pos) % n) + n) % n;
 
       for (let i = 0; i < n; i++) {
@@ -2018,26 +2084,82 @@ export default function PerfumeRingPortfolio({ products = [] }) {
         const blPt = projectPoint(vp, blX, -it.h, blZ, sim.W, sim.H);
         if (blPt) {
           const pad = sim.tier === 'wide' ? 16 : 8;
-          const rowW = thumbsWrapRef.current.offsetWidth || 240;
+          const rowW = sim.cachedThumbRowW;
           const maxLeft = sim.tier === 'short' ? sim.W * 0.47 - rowW - 10 : sim.W - rowW - 12;
           const clampedX = clamp(blPt.x, 12, Math.max(12, maxLeft));
-          const headingEl = projectRef.current?.querySelector('.pr-projHeading');
-          const thumbH = thumbsWrapRef.current.offsetHeight || 42;
-          const maxThumbY = sim.tier === 'tall' && headingEl
-            ? headingEl.getBoundingClientRect().top - sRect.top - thumbH - 8
+          const thumbH = sim.cachedThumbH;
+          const maxThumbY = sim.tier === 'tall' && sim.cachedHeadingTop !== null
+            ? sim.cachedHeadingTop - thumbH - 8
             : sim.H - thumbH - 12;
           const clampedY = clamp(blPt.y + pad, 68, Math.max(68, maxThumbY));
           thumbsWrapRef.current.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px, 0)`;
         }
       }
 
+      // Smart idle sleep when all physics, springs, and transitions have settled
+      let paperEnergy = 0;
+      for (let i = 0; i < n; i++) {
+        const p = sim.papers[i];
+        paperEnergy += Math.abs(p.sway) + Math.abs(p.swayV) + Math.abs(p.flare) + Math.abs(p.flareV);
+      }
+      const isSettled =
+        !sim.dragging &&
+        sim.glides.length === 0 &&
+        !sim.dropActive &&
+        !sim.soakActive &&
+        (sim.openState === 'closed' || sim.openState === 'open') &&
+        Math.abs(sim.vel) < 0.0005 &&
+        Math.abs(sim.target - sim.pos) < 0.0005 &&
+        Math.abs(sim.tiltVel) < 0.001 &&
+        Math.abs(sim.tiltGoalDeg - sim.tiltDeg) < 0.01 &&
+        Math.abs(sim.liftVel) < 0.01 &&
+        Math.abs(sim.distVel) < 0.01 &&
+        Math.abs(sim.zoomVel) < 0.001 &&
+        Math.abs(sim.rippleS) < 0.0005 &&
+        Math.abs(sim.rippleV) < 0.001 &&
+        paperEnergy < 0.01;
+
+      if (!isSettled && isSectionVisible && !document.hidden) {
+        rafId = requestAnimationFrame(frame);
+      }
+    };
+
+    wakeLoop = () => {
+      if (!isSectionVisible || document.hidden || rafId) return;
+      lastTs = performance.now() / 1000;
       rafId = requestAnimationFrame(frame);
     };
 
-    rafId = requestAnimationFrame(frame);
+    const io = new IntersectionObserver(
+      (entries) => {
+        isSectionVisible = entries[0]?.isIntersecting ?? true;
+        if (isSectionVisible) {
+          wakeLoop();
+        } else if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      },
+      { threshold: 0.01, rootMargin: '120px 0px' }
+    );
+    io.observe(section);
+
+    const onVisChange = () => {
+      if (document.hidden && rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      } else if (!document.hidden && isSectionVisible) {
+        wakeLoop();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisChange);
+
+    wakeLoop();
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
+      io.disconnect();
+      document.removeEventListener('visibilitychange', onVisChange);
       ro.disconnect();
       if (openTimerId) clearTimeout(openTimerId);
       clearTimeout(sim.snapTimer);
@@ -2265,7 +2387,7 @@ export default function PerfumeRingPortfolio({ products = [] }) {
           className="pr-navBtn"
           data-ink-text="ink"
         >
-          <ChevronLeft size={14} /> PREV
+          <ChevronLeft size={14} /> <span className="pr-navLabel">PREV</span>
         </button>
         <button
           type="button"
@@ -2274,7 +2396,7 @@ export default function PerfumeRingPortfolio({ products = [] }) {
           className="pr-navBtn"
           data-ink-text="ink"
         >
-          NEXT <ChevronRight size={14} />
+          <span className="pr-navLabel">NEXT</span> <ChevronRight size={14} />
         </button>
       </div>
 

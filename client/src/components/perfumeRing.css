@@ -495,133 +495,154 @@
 
 @media (max-aspect-ratio: 21/20) {
   .pr-section {
-    font-size: 12.5px;
-    height: clamp(600px, 84svh, 760px);
+    font-size: 12px;
+    height: clamp(540px, 78svh, 740px);
   }
   .pr-wordmark {
-    left: 20px;
-    top: 16px;
+    left: 16px;
+    top: 14px;
+    font-size: 20px;
+    line-height: 24px;
   }
   .pr-ringNav {
-    left: 20px;
-    bottom: 16px;
+    left: 16px;
+    bottom: 14px;
+    gap: 8px;
   }
   .pr-controls {
-    right: 20px;
-    top: 14px;
-    gap: 16px;
+    right: 16px;
+    top: 10px;
+    gap: 14px;
+    font-size: 11px;
   }
   .pr-caption {
-    right: 20px;
-    bottom: 24px;
-    gap: 14px;
+    right: 16px;
+    bottom: 22px;
+    gap: 10px;
+    max-width: calc(100% - 140px);
+  }
+  .pr-capTitleMask {
+    max-width: 44vw;
   }
   .pr-project {
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    gap: 10px;
-    padding: 0 20px 62px;
+    gap: 8px;
+    padding: 0 18px 16px;
   }
   .pr-projHeading,
   .pr-facts,
-  .pr-note {
+  .pr-note,
+  .pr-projActions {
     position: static;
     left: auto;
+    right: auto;
     top: auto;
+    bottom: auto;
   }
   .pr-facts {
-    grid-template-columns: 82px auto;
-    column-gap: 14px;
+    grid-template-columns: 78px auto;
+    column-gap: 12px;
     row-gap: 1px;
+  }
+  .pr-note {
+    max-width: 100%;
   }
   .pr-noteLine {
     white-space: normal;
   }
   .pr-projActions {
-    left: 20px;
-    right: 20px;
-    bottom: 14px;
+    margin-top: 6px;
     gap: 14px;
   }
   .pr-thumbs {
     gap: 8px;
   }
   .pr-thumbBtn {
-    width: 56px;
-    height: 42px;
+    width: 52px;
+    height: 39px;
   }
 }
 
 @media (max-aspect-ratio: 21/20) and (max-width: 560px) {
   .pr-section {
-    font-size: 11.5px;
-    line-height: 15px;
-    height: clamp(580px, 82svh, 700px);
+    font-size: 11px;
+    line-height: 14.5px;
+    height: clamp(540px, 78svh, 660px);
   }
   .pr-wordmark {
-    left: 16px;
-    top: 12px;
-    font-size: 21px;
-  }
-  .pr-ringNav {
-    left: 16px;
-    bottom: 14px;
-    gap: 8px;
-  }
-  .pr-navBtn {
-    min-height: 36px;
-    padding: 0 10px;
-    font-size: 11px;
+    left: 14px;
+    top: 13px;
+    font-size: 18px;
+    line-height: 22px;
   }
   .pr-controls {
-    left: 16px;
-    right: 16px;
-    top: 44px;
-    gap: 12px;
-    justify-content: space-between;
+    right: 14px;
+    top: 10px;
+    gap: 10px;
+    font-size: 10.5px;
+  }
+  .pr-controls button {
+    min-height: 30px;
+  }
+  .pr-ringNav {
+    left: 14px;
+    bottom: 12px;
+    gap: 6px;
+  }
+  .pr-navBtn {
+    min-height: 34px;
+    min-width: 34px;
+    padding: 0 8px;
+    font-size: 10.5px;
+  }
+  .pr-navLabel {
+    display: none;
   }
   .pr-caption {
-    right: 16px;
+    right: 14px;
     bottom: 20px;
-    gap: 10px;
+    gap: 8px;
+    max-width: calc(100% - 110px);
+  }
+  .pr-capTitleMask {
+    max-width: 38vw;
   }
   .pr-project {
-    padding: 0 16px 56px;
-    gap: 8px;
+    padding: 0 14px 14px;
+    gap: 7px;
   }
   .pr-facts {
-    grid-template-columns: 68px auto;
+    grid-template-columns: 64px auto;
     column-gap: 10px;
   }
   .pr-note {
-    font-size: 11px;
-    line-height: 15px;
+    font-size: 10.5px;
+    line-height: 14px;
   }
   .pr-projActions {
-    left: 16px;
-    right: 16px;
-    bottom: 10px;
+    margin-top: 4px;
     gap: 12px;
   }
   .pr-backBtn,
   .pr-bagBtn,
   .pr-viewBtn {
-    font-size: 11px;
+    min-height: 32px;
+    font-size: 10.5px;
   }
   .pr-thumbs {
-    gap: 7px;
+    gap: 6px;
   }
   .pr-thumbBtn {
-    width: 48px;
-    height: 36px;
+    width: 44px;
+    height: 33px;
   }
 }
 
-@media (max-width: 480px) {
-  .pr-section.is-project-open .pr-caption {
-    display: none;
-  }
+.pr-section.is-project-open .pr-caption {
+  opacity: 0;
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
