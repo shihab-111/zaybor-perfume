@@ -109,8 +109,8 @@ const PRINTS_DATA = [
 
 const START_INDEX = 2; // "03 / 14 DAMASK ROSE"
 
-const THEME_LIGHT = { page: '#fcf7fc', ink: '#4a1448', muted: '#8a6689', dot: '#dccedc', pageRgb: [252 / 255, 247 / 255, 252 / 255], inkRgb: [74 / 255, 20 / 255, 72 / 255], dotRgb: [220 / 255, 206 / 255, 220 / 255] };
-const THEME_DARK = { page: '#4a1448', ink: '#fcf7fc', muted: '#a78aa6', dot: '#714670', pageRgb: [74 / 255, 20 / 255, 72 / 255], inkRgb: [252 / 255, 247 / 255, 252 / 255], dotRgb: [113 / 255, 70 / 255, 112 / 255] };
+const THEME_LIGHT = { page: '#FBF3F5', ink: '#4C0519', muted: '#8C5A68', dot: '#E4CBD3', pageRgb: [251 / 255, 243 / 255, 245 / 255], inkRgb: [76 / 255, 5 / 255, 25 / 255], dotRgb: [228 / 255, 203 / 255, 211 / 255] };
+const THEME_DARK = { page: '#140A0E', ink: '#FBF3F5', muted: '#B3929C', dot: '#6B0F2B', pageRgb: [20 / 255, 10 / 255, 14 / 255], inkRgb: [251 / 255, 243 / 255, 245 / 255], dotRgb: [107 / 255, 15 / 255, 43 / 255] };
 
 // Cubic Bezier solver for x in [0,1]
 function cubicBezier(x1, y1, x2, y2) {

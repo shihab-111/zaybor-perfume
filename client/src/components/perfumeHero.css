@@ -6,21 +6,21 @@
   src: url('https://fonts.gstatic.com/s/schibstedgrotesk/v7/Jqz55SSPQuCQF3t8uOwiUL-taUTtap9Gayo.woff2') format('woff2');
 }
 
-@property --ph-bgA { syntax: '<color>'; inherits: true; initial-value: #B5586B; }
-@property --ph-bgB { syntax: '<color>'; inherits: true; initial-value: #EDB5C0; }
-@property --ph-bgDeep { syntax: '<color>'; inherits: true; initial-value: #8E3446; }
-@property --ph-glow { syntax: '<color>'; inherits: true; initial-value: #F8DDE3; }
-@property --ph-ink { syntax: '<color>'; inherits: true; initial-value: #3A0E18; }
-@property --ph-sub { syntax: '<color>'; inherits: true; initial-value: #5E2232; }
-@property --ph-esp { syntax: '<color>'; inherits: true; initial-value: #3A0E18; }
-@property --ph-gold { syntax: '<color>'; inherits: true; initial-value: #F3C3C8; }
-@property --ph-burnt { syntax: '<color>'; inherits: true; initial-value: #6E1F2E; }
-@property --ph-tip { syntax: '<color>'; inherits: true; initial-value: #D9707F; }
-@property --ph-pale { syntax: '<color>'; inherits: true; initial-value: #F6DCE1; }
-@property --ph-sh { syntax: '<color>'; inherits: true; initial-value: #4A0E1C; }
-@property --ph-disc { syntax: '<color>'; inherits: true; initial-value: #F6E8EB; }
-@property --ph-keyInk { syntax: '<color>'; inherits: true; initial-value: #3A0E18; }
-@property --ph-hexS { syntax: '<color>'; inherits: true; initial-value: #3A0E18; }
+@property --ph-bgA { syntax: '<color>'; inherits: true; initial-value: #14070B; }
+@property --ph-bgB { syntax: '<color>'; inherits: true; initial-value: #3F0819; }
+@property --ph-bgDeep { syntax: '<color>'; inherits: true; initial-value: #0A0507; }
+@property --ph-glow { syntax: '<color>'; inherits: true; initial-value: #881337; }
+@property --ph-ink { syntax: '<color>'; inherits: true; initial-value: #FBF3F5; }
+@property --ph-sub { syntax: '<color>'; inherits: true; initial-value: #D4B2BC; }
+@property --ph-esp { syntax: '<color>'; inherits: true; initial-value: #6B0F2B; }
+@property --ph-gold { syntax: '<color>'; inherits: true; initial-value: #FDA4AF; }
+@property --ph-burnt { syntax: '<color>'; inherits: true; initial-value: #FB7185; }
+@property --ph-tip { syntax: '<color>'; inherits: true; initial-value: #FDA4AF; }
+@property --ph-pale { syntax: '<color>'; inherits: true; initial-value: #FDE8EE; }
+@property --ph-sh { syntax: '<color>'; inherits: true; initial-value: #000000; }
+@property --ph-disc { syntax: '<color>'; inherits: true; initial-value: #2A111A; }
+@property --ph-keyInk { syntax: '<color>'; inherits: true; initial-value: #2B0712; }
+@property --ph-hexS { syntax: '<color>'; inherits: true; initial-value: #881337; }
 
 .ph-stage {
   --stage-h: clamp(580px, calc(100svh - 104px), 940px);
@@ -560,7 +560,7 @@
   height: calc(9 * var(--u));
   border-radius: 50%;
   background: var(--ph-burnt);
-  box-shadow: 0 0 0 calc(3 * var(--u)) rgba(255, 255, 255, 0.75);
+  box-shadow: 0 0 0 calc(3 * var(--u)) rgba(20, 10, 14, 0.85);
   transition: opacity 0.25s ease, transform 0.25s ease;
 }
 .ph-thumb.is-selected .ph-newDot {
@@ -607,9 +607,10 @@
   width: calc(228 * var(--u));
   height: calc(38 * var(--u));
   border-radius: calc(19 * var(--u));
-  background: #ffffff;
+  background: #140A0E;
+  border: 1px solid rgba(253, 164, 175, 0.24);
   padding: calc(3 * var(--u));
-  box-shadow: 0 calc(4 * var(--u)) calc(14 * var(--u)) color-mix(in srgb, var(--ph-sh) 14%, transparent);
+  box-shadow: 0 calc(4 * var(--u)) calc(14 * var(--u)) color-mix(in srgb, var(--ph-sh) 36%, transparent);
   display: flex;
   align-items: center;
 }

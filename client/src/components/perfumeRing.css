@@ -2,7 +2,7 @@
   font-family: 'RingRoboto';
   font-style: normal;
   font-weight: 500 700;
-  font-display: block;
+  font-display: swap;
   src: url('https://fonts.gstatic.com/s/roboto/v51/KFO7CnqEu92Fr1ME7kSn66aGLdTylUAMa3yUBA.woff2') format('woff2');
 }
 
@@ -10,15 +10,15 @@
   font-family: 'RingArvo';
   font-style: normal;
   font-weight: 700;
-  font-display: block;
+  font-display: swap;
   src: url('https://fonts.gstatic.com/s/arvo/v23/tDbM2oWUg0MKoZw1-LPK8w.woff2') format('woff2');
 }
 
 .pr-section {
-  --pr-page: #4a1448;
-  --pr-ink: #fcf7fc;
-  --pr-muted: #a78aa6;
-  --pr-dot: #714670;
+  --pr-page: #140A0E;
+  --pr-ink: #FBF3F5;
+  --pr-muted: #B3929C;
+  --pr-dot: #6B0F2B;
 
   position: relative;
   width: 100%;
@@ -40,10 +40,10 @@
 }
 
 .pr-section.is-light {
-  --pr-page: #fcf7fc;
-  --pr-ink: #4a1448;
-  --pr-muted: #8a6689;
-  --pr-dot: #dccedc;
+  --pr-page: #FBF3F5;
+  --pr-ink: #4C0519;
+  --pr-muted: #8C5A68;
+  --pr-dot: #E4CBD3;
 }
 
 .pr-section *,
