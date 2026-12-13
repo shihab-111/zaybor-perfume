@@ -496,7 +496,7 @@
 @media (max-aspect-ratio: 21/20) {
   .pr-section {
     font-size: 12px;
-    height: clamp(540px, 78svh, 740px);
+    height: clamp(480px, 72svh, 660px);
   }
   .pr-wordmark {
     left: 16px;

@@ -21,7 +21,7 @@ function WaveText({ text }) {
 
 function WaveLink({ to, label, external = false }) {
   const cls =
-    'ftr-wave-link inline-flex items-center text-sm text-white/65 transition-colors duration-200 hover:text-white focus-visible:text-white';
+    'ftr-wave-link inline-flex items-center text-[13px] sm:text-sm text-white/65 transition-colors duration-200 hover:text-white focus-visible:text-white';
   if (external) {
     return (
       <a href={to} target="_blank" rel="noopener noreferrer" aria-label={label} className={cls}>
@@ -59,7 +59,7 @@ export default function Footer() {
           el.classList.add('ftr-paused');
         }
       },
-      { threshold: 0.06 }
+      { threshold: 0.05 }
     );
     io.observe(el);
 
@@ -92,8 +92,8 @@ export default function Footer() {
     el.style.setProperty('--ftr-my', `${yPct.toFixed(1)}%`);
 
     if (parallaxRef.current) {
-      const nx = (xPct / 100 - 0.5) * 24;
-      const ny = (yPct / 100 - 0.5) * 16;
+      const nx = (xPct / 100 - 0.5) * 20;
+      const ny = (yPct / 100 - 0.5) * 14;
       parallaxRef.current.style.transform = `translate3d(${nx.toFixed(1)}px, ${ny.toFixed(1)}px, 0)`;
     }
   };
@@ -110,7 +110,7 @@ export default function Footer() {
       onPointerEnter={onPointerEnter}
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
-      className="ftr-root ftr-paused relative mt-24 overflow-hidden bg-[#090406]/90 text-ink backdrop-blur-md"
+      className="ftr-root ftr-paused relative mt-10 overflow-hidden bg-[#090406]/90 text-ink backdrop-blur-md md:mt-14"
     >
       {/* Top prismatic horizon hairline */}
       <div
@@ -122,11 +122,8 @@ export default function Footer() {
         }}
       />
 
-      {/* Atmospheric lavender/burgundy horizon haze + floating orbital perfume facets */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-      >
+      {/* Atmospheric burgundy horizon haze + floating orbital perfume facets */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <div
           className="absolute inset-0"
           style={{
@@ -139,28 +136,26 @@ export default function Footer() {
           ref={parallaxRef}
           className="absolute inset-0 transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
         >
-          {/* Thin orbital ring */}
-          <div className="ftr-orbit absolute left-1/2 top-[58%] h-[680px] w-[680px] rounded-full border border-white/[0.05]" />
+          <div className="ftr-orbit absolute left-1/2 top-[58%] h-[540px] w-[540px] rounded-full border border-white/[0.05] md:h-[640px] md:w-[640px]" />
           <div
-            className="ftr-orbit absolute left-1/2 top-[60%] h-[440px] w-[440px] rounded-full border border-rose-300/[0.07]"
+            className="ftr-orbit absolute left-1/2 top-[60%] h-[340px] w-[340px] rounded-full border border-rose-300/[0.07] md:h-[420px] md:w-[420px]"
             style={{ animationDirection: 'reverse', animationDuration: '42s' }}
           />
 
-          {/* Floating luminous scent spheres */}
           <span
-            className="ftr-float-a absolute left-[10%] top-[22%] h-14 w-14 rounded-full border border-white/15 backdrop-blur-sm"
+            className="ftr-float-a absolute left-[8%] top-[20%] h-10 w-10 rounded-full border border-white/15 backdrop-blur-sm md:h-12 md:w-12"
             style={{
               background: 'radial-gradient(circle at 30% 30%, rgba(253,164,175,0.32), rgba(136,19,55,0.06) 70%)'
             }}
           />
           <span
-            className="ftr-float-b absolute right-[12%] top-[18%] h-20 w-20 rounded-full border border-white/10 backdrop-blur-sm"
+            className="ftr-float-b absolute right-[10%] top-[18%] h-14 w-14 rounded-full border border-white/10 backdrop-blur-sm md:h-16 md:w-16"
             style={{
               background: 'radial-gradient(circle at 32% 28%, rgba(255,255,255,0.22), rgba(107,15,43,0.08) 72%)'
             }}
           />
           <span
-            className="ftr-float-a absolute right-[28%] bottom-[24%] h-9 w-9 rounded-full border border-rose-200/20"
+            className="ftr-float-a absolute right-[26%] bottom-[22%] h-8 w-8 rounded-full border border-rose-200/20"
             style={{
               background: 'radial-gradient(circle at 35% 35%, rgba(253,164,175,0.36), transparent 72%)',
               animationDuration: '11s'
@@ -170,41 +165,41 @@ export default function Footer() {
       </div>
 
       {/* Main Container */}
-      <div className="wrap relative z-10 pt-16 sm:pt-20">
-        {/* Teaser CTA row (Turion "Ready for your mission" equivalent) */}
-        <div className="flex flex-col justify-between gap-6 border-b border-white/10 pb-12 md:flex-row md:items-end">
+      <div className="wrap relative z-10 pt-7 sm:pt-9">
+        {/* Compact Teaser CTA row */}
+        <div className="flex flex-col justify-between gap-3.5 border-b border-white/10 pb-5 sm:pb-6 md:flex-row md:items-end">
           <div>
-            <p className="text-xs font-medium tracking-[0.18em] text-rose-300/80 uppercase">
+            <p className="text-[11px] font-medium tracking-[0.18em] text-rose-300/80 uppercase">
               Private Atelier · Dhaka
             </p>
-            <h3 className="mt-2 font-display text-[clamp(2rem,4vw,3.35rem)] font-semibold leading-[1.04] text-white">
+            <h3 className="mt-1 font-display text-[clamp(1.45rem,2.8vw,2.2rem)] font-semibold leading-[1.06] text-white">
               Ready for your signature scent
             </h3>
           </div>
 
           <Link
             to="/shop"
-            className="hdr-cta relative inline-flex h-11 shrink-0 items-center justify-center gap-2 self-start rounded-full border border-white/75 bg-transparent px-7 text-sm font-medium tracking-[-0.01em] text-white transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] active:scale-95 md:self-auto"
+            className="hdr-cta relative inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start rounded-full border border-white/75 bg-transparent px-6 text-xs font-medium tracking-[-0.01em] text-white transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] active:scale-95 sm:h-10 sm:text-sm md:self-auto"
           >
             <span>Explore Extraits</span>
-            <ArrowUpRight size={16} />
+            <ArrowUpRight size={15} />
           </Link>
         </div>
 
-        {/* 4-column Navigation Grid */}
-        <div className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
+        {/* Compact Navigation Grid (2-col on mobile so Collections & Atelier sit side-by-side) */}
+        <div className="grid grid-cols-2 gap-x-5 gap-y-5 py-6 sm:py-7 lg:grid-cols-4 lg:gap-8">
+          <div className="col-span-2 lg:col-span-1">
             <Logo light />
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/60">
-              A modern Dhaka fragrance house. Small-batch extraits, aged oud, floral eaux de parfum and curated discovery sets delivered the next day.
+            <p className="mt-2.5 max-w-xs text-xs leading-relaxed text-white/60 sm:text-sm">
+              A modern Dhaka fragrance house. Small-batch extraits, aged oud, and discovery sets delivered the next day.
             </p>
           </div>
 
           <div>
-            <h4 className="text-xs font-semibold tracking-[0.14em] text-white/90 uppercase">
+            <h4 className="text-[11px] font-semibold tracking-[0.14em] text-white/90 uppercase">
               Collections
             </h4>
-            <ul className="mt-4 space-y-2.5">
+            <ul className="mt-2.5 space-y-1.5">
               <li><WaveLink to="/shop?category=oud-and-woods" label="Oud & Woods" /></li>
               <li><WaveLink to="/shop?category=floral-and-rose" label="Floral & Rose" /></li>
               <li><WaveLink to="/shop?category=amber-and-musk" label="Amber & Musk" /></li>
@@ -214,10 +209,10 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 className="text-xs font-semibold tracking-[0.14em] text-white/90 uppercase">
+            <h4 className="text-[11px] font-semibold tracking-[0.14em] text-white/90 uppercase">
               Atelier &amp; Account
             </h4>
-            <ul className="mt-4 space-y-2.5">
+            <ul className="mt-2.5 space-y-1.5">
               <li><WaveLink to="/shop" label="All Fragrances" /></li>
               <li><WaveLink to="/orders" label="Order History" /></li>
               <li><WaveLink to="/account" label="Delivery Addresses" /></li>
@@ -225,25 +220,25 @@ export default function Footer() {
             </ul>
           </div>
 
-          <div>
-            <h4 className="text-xs font-semibold tracking-[0.14em] text-white/90 uppercase">
+          <div className="col-span-2 lg:col-span-1">
+            <h4 className="text-[11px] font-semibold tracking-[0.14em] text-white/90 uppercase">
               Reach Us
             </h4>
-            <ul className="mt-4 space-y-2.5 text-sm text-white/65">
-              <li className="flex items-center gap-2.5">
-                <Phone size={15} className="shrink-0 text-rose-300" />
+            <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-white/65 lg:flex-col lg:gap-x-0">
+              <li className="flex items-center gap-2">
+                <Phone size={14} className="shrink-0 text-rose-300" />
                 <span>+880 1753744452</span>
               </li>
-              <li className="flex items-center gap-2.5">
-                <Mail size={15} className="shrink-0 text-rose-300" />
+              <li className="flex items-center gap-2">
+                <Mail size={14} className="shrink-0 text-rose-300" />
                 <span>hello@zayborperfume.com</span>
               </li>
-              <li className="flex items-start gap-2.5">
-                <MapPin size={15} className="mt-0.5 shrink-0 text-rose-300" />
+              <li className="flex items-center gap-2">
+                <MapPin size={14} className="shrink-0 text-rose-300" />
                 <span>Dhaka, Bangladesh</span>
               </li>
             </ul>
-            <div className="mt-5 flex items-center gap-2.5">
+            <div className="mt-3 flex items-center gap-2">
               <a
                 href="https://www.facebook.com/profile.php?id=61593891156415"
                 target="_blank"
@@ -251,7 +246,7 @@ export default function Footer() {
                 aria-label="Facebook"
                 className="grid h-9 w-9 place-items-center rounded-full border border-white/20 text-white/75 transition-[color,background-color,border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-white hover:bg-white hover:text-[#0b1a26]"
               >
-                <Facebook size={16} />
+                <Facebook size={15} />
               </a>
               <a
                 href="https://www.instagram.com/zaybor.perfume"
@@ -260,25 +255,25 @@ export default function Footer() {
                 aria-label="Instagram"
                 className="grid h-9 w-9 place-items-center rounded-full border border-white/20 text-white/75 transition-[color,background-color,border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-white hover:bg-white hover:text-[#0b1a26]"
               >
-                <Instagram size={16} />
+                <Instagram size={15} />
               </a>
             </div>
           </div>
         </div>
 
         {/* Bottom metadata bar */}
-        <div className="flex flex-col gap-2 border-t border-white/10 py-5 text-xs text-white/50 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-1 border-t border-white/10 py-3 text-[11px] text-white/50 sm:flex-row sm:items-center sm:justify-between sm:text-xs">
           <p>© {new Date().getFullYear()} Zaybor Perfume. All rights reserved.</p>
-          <p>Cash on delivery available across Dhaka · Free shipping over ৳2,000</p>
+          <p>Cash on delivery across Dhaka · Free shipping over ৳2,000</p>
         </div>
       </div>
 
-      {/* Massive Full-Bleed Architectural Closing Wordmark with Scroll Reveal & Cursor Spotlight */}
+      {/* Compact Full-Bleed Architectural Closing Wordmark */}
       <div
         aria-hidden="true"
-        className="pointer-events-none relative z-10 select-none overflow-hidden px-3 pt-2 pb-1 sm:px-6"
+        className="pointer-events-none relative z-10 select-none overflow-hidden px-3 pt-0.5 pb-1.5 sm:px-6"
       >
-        <p className="ftr-giant-word mx-auto max-w-[1680px] text-center font-display text-[clamp(1.85rem,9.6vw,10.2rem)] font-bold leading-[0.82] tracking-[-0.04em] whitespace-nowrap">
+        <p className="ftr-giant-word mx-auto max-w-[1680px] text-center font-display text-[clamp(1.65rem,7.8vw,6.8rem)] font-bold leading-[0.86] tracking-[-0.04em] whitespace-nowrap">
           {Array.from(WORDMARK).map((ch, idx) => (
             <span
               key={`gw-${idx}`}

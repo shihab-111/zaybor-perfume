@@ -23,6 +23,16 @@ const FREE_SHIPPING_GOAL = 2000;
 const WISHLIST_KEY = 'am_perfume_wishlist';
 const GIANT_SCALE_CACHE = new Map();
 
+function hexRgba(hex, alpha) {
+  const clean = (hex || '#14070B').replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+  const num = parseInt(full, 16);
+  const r = (num >> 16) & 255;
+  const g = (num >> 8) & 255;
+  const b = num & 255;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 const THEMES = {
   Glacier: {
     bgA: '#0B070C', bgB: '#18293D', bgDeep: '#0A0507', glow: '#38BDF8',
@@ -390,7 +400,7 @@ export default function PerfumeHeroBanner({ products = [] }) {
     );
   }, [idx, products]);
 
-  // Apply 15 @property theme variables to stage
+  // Apply theme CSS variables and cross-browser stage backdrop color
   const applyTheme = useCallback((themeName, instant = false) => {
     const stage = stageRef.current;
     const t = THEMES[themeName] || THEMES.Burgundy;
@@ -399,6 +409,7 @@ export default function PerfumeHeroBanner({ products = [] }) {
     Object.entries(t).forEach(([key, value]) => {
       stage.style.setProperty(`--ph-${key}`, value);
     });
+    stage.style.backgroundColor = hexRgba(t.bgA, 0.72);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', t.bgA);
     if (instant) {
@@ -406,17 +417,19 @@ export default function PerfumeHeroBanner({ products = [] }) {
     }
   }, []);
 
-  // Measure giant split text width relative to "VELVET OUD" (cached per model name)
+  // Measure giant split text width relative to "VELVET OUD" (per mobile/desktop layout)
   const updateGiantScale = useCallback((modelName) => {
     const stage = stageRef.current;
     if (!stage) return;
-    if (GIANT_SCALE_CACHE.has(modelName)) {
-      stage.style.setProperty('--gk', GIANT_SCALE_CACHE.get(modelName));
+    const isMob = window.innerWidth <= 820;
+    const cacheKey = `${modelName}:${isMob ? 'm' : 'd'}`;
+    if (GIANT_SCALE_CACHE.has(cacheKey)) {
+      stage.style.setProperty('--gk', GIANT_SCALE_CACHE.get(cacheKey));
       return;
     }
     const probe = document.createElement('div');
     probe.style.cssText =
-      'position:absolute;visibility:hidden;pointer-events:none;white-space:nowrap;font-family:SG,sans-serif;font-weight:900;letter-spacing:-0.05em;font-size:100px;display:flex;align-items:center;';
+      'position:absolute;visibility:hidden;pointer-events:none;white-space:nowrap;font-family:SG,"Plus Jakarta Sans",sans-serif;font-weight:900;letter-spacing:-0.05em;font-size:100px;display:flex;align-items:center;';
     const buildProbe = (str) => {
       probe.innerHTML = '';
       const words = str.toUpperCase().split(' ');
@@ -426,7 +439,7 @@ export default function PerfumeHeroBanner({ products = [] }) {
         probe.appendChild(s);
         if (wi < words.length - 1) {
           const sp = document.createElement('span');
-          sp.style.width = '1.1em';
+          sp.style.width = isMob ? '0.36em' : '1.1em';
           sp.style.display = 'inline-block';
           probe.appendChild(sp);
         }
@@ -439,7 +452,9 @@ export default function PerfumeHeroBanner({ products = [] }) {
     stage.removeChild(probe);
     const gk = curEm > 0 ? Math.min(1, refEm / curEm) : 1;
     const gkStr = gk.toFixed(4);
-    GIANT_SCALE_CACHE.set(modelName, gkStr);
+    if (!document.fonts || document.fonts.status === 'loaded') {
+      GIANT_SCALE_CACHE.set(cacheKey, gkStr);
+    }
     stage.style.setProperty('--gk', gkStr);
   }, []);
 
@@ -485,32 +500,41 @@ export default function PerfumeHeroBanner({ products = [] }) {
     }
   }, []);
 
-  // Slide-swap helper for right-panel text masks
+  // Slide-swap helper for right-panel text masks (never gets stuck hidden on rapid mobile switches)
   const slideMaskText = useCallback((el, setter, nextVal) => {
-    if (!el || reducedMotionRef.current) {
+    if (!el || reducedMotionRef.current || typeof el.animate !== 'function') {
       setter(nextVal);
       return;
     }
-    const outAnim = el.animate(
-      [
-        { transform: 'translateY(0%)', opacity: 1 },
-        { transform: 'translateY(-100%)', opacity: 0 }
-      ],
-      { duration: 170, easing: 'ease-in', fill: 'forwards' }
-    );
-    outAnim.onfinish = () => {
+    el.getAnimations().forEach((a) => a.cancel());
+    let swapped = false;
+    const commitIn = () => {
+      if (swapped) return;
+      swapped = true;
       setter(nextVal);
-      outAnim.cancel();
+      el.getAnimations().forEach((a) => a.cancel());
       requestAnimationFrame(() => {
         const inAnim = el.animate(
           [
             { transform: 'translateY(100%)', opacity: 0 },
             { transform: 'translateY(0%)', opacity: 1 }
           ],
-          { duration: 280, easing: 'cubic-bezier(.22, 1, .36, 1)' }
+          { duration: 260, easing: 'cubic-bezier(.22, 1, .36, 1)' }
         );
         inAnim.onfinish = () => inAnim.cancel();
       });
+    };
+    const outAnim = el.animate(
+      [
+        { transform: 'translateY(0%)', opacity: 1 },
+        { transform: 'translateY(-100%)', opacity: 0 }
+      ],
+      { duration: 150, easing: 'ease-in', fill: 'forwards' }
+    );
+    const guard = setTimeout(commitIn, 190);
+    outAnim.onfinish = () => {
+      clearTimeout(guard);
+      commitIn();
     };
   }, []);
 
@@ -643,7 +667,10 @@ export default function PerfumeHeroBanner({ products = [] }) {
           );
         });
 
-        Promise.allSettled(outAnims.map((a) => a.finished)).then(() => {
+        Promise.race([
+          Promise.allSettled(outAnims.map((a) => a.finished)),
+          new Promise((resolve) => setTimeout(resolve, 280))
+        ]).then(() => {
           if (tokenRef.current !== myToken) return;
           updateGiantScale(nextPerfume.name);
           setGiantState({
@@ -917,6 +944,11 @@ export default function PerfumeHeroBanner({ products = [] }) {
       syncSelectorPosition(idxRef.current, false);
     };
     window.addEventListener('resize', onResize, { passive: true });
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) updateGiantScale(PERFUMES[idxRef.current].name);
+      });
+    }
 
     return () => {
       cancelled = true;
@@ -1166,6 +1198,7 @@ export default function PerfumeHeroBanner({ products = [] }) {
   const freeShippingUnlocked = animSubtotal >= FREE_SHIPPING_GOAL;
   const isWishlisted = wishlist.includes(currentPerfume.slug);
   const memberPoints = user ? 2230 + count * 120 : 2230;
+  const activeTheme = THEMES[currentPerfume.theme] || THEMES.Burgundy;
 
   return (
     <section
@@ -1173,6 +1206,14 @@ export default function PerfumeHeroBanner({ products = [] }) {
       aria-label="Signature perfume collection selector"
       className={`ph-stage ${preIntro ? 'ph-pre' : ''} ${noThemeTr ? 'ph-notr' : ''}`}
     >
+      {/* Cross-browser color theme backdrop layer */}
+      <div
+        aria-hidden="true"
+        className="ph-stageBg"
+        style={{
+          background: `radial-gradient(75% 42% at 50% 48%, ${hexRgba(activeTheme.glow, 0.42)} 0%, transparent 72%), linear-gradient(180deg, ${hexRgba(activeTheme.bgA, 0.68)} 0%, ${hexRgba(activeTheme.bgB, 0.72)} 54%, ${hexRgba(activeTheme.bgDeep, 0.82)} 100%)`
+        }}
+      />
       {/* 1. Account block */}
       <div className="ph-acct ph-tl ph-px" data-d="8">
         <HexBadge className="ph-acctHex">
@@ -1252,7 +1293,14 @@ export default function PerfumeHeroBanner({ products = [] }) {
         </div>
       </div>
 
-      <div ref={colorWashRef} className="ph-colorWash" aria-hidden="true" />
+      <div
+        ref={colorWashRef}
+        className="ph-colorWash"
+        aria-hidden="true"
+        style={{
+          background: `radial-gradient(58% 48% at 50% 48%, ${hexRgba(activeTheme.glow, 0.44)} 0%, ${hexRgba(activeTheme.bgB, 0.24)} 52%, transparent 78%)`
+        }}
+      />
 
       {/* 3, 4, 5. Center hero slot (Giant Name + Shadow + Perfume Bottle) */}
       <div className="ph-heroSlot">

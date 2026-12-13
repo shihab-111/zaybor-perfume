@@ -55,7 +55,7 @@ export default function ProductDetail() {
         <ChevronLeft size={16} /> Back
       </button>
 
-      <div className="grid gap-12 lg:grid-cols-2">
+      <div className="grid gap-7 lg:grid-cols-2 lg:gap-12">
         <div>
           <div className="card aspect-square overflow-hidden bg-sprout/40 p-0">
             {product.images?.[active] ? (
@@ -148,9 +148,9 @@ export default function ProductDetail() {
       </div>
 
       {related.length > 0 && (
-        <section className="mt-20">
+        <section className="mt-12 md:mt-16">
           <h2 className="text-2xl font-semibold">More from {product.category?.name}</h2>
-          <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {related.map((p) => <ProductCard key={p._id} product={p} />)}
           </div>
         </section>

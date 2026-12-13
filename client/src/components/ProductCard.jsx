@@ -35,22 +35,22 @@ export default function ProductCard({ product }) {
         </div>
       </Link>
 
-      <div className="flex flex-1 flex-col gap-2 p-4">
-        <p className="text-[11px] font-medium uppercase tracking-wide text-muted">{product.brand}</p>
-        <Link to={`/product/${product.slug}`} className="line-clamp-2 text-sm font-medium leading-snug hover:text-leaf-700">
+      <div className="flex flex-1 flex-col gap-1.5 p-3 sm:gap-2 sm:p-4">
+        <p className="text-[10.5px] font-medium uppercase tracking-wide text-muted sm:text-[11px]">{product.brand}</p>
+        <Link to={`/product/${product.slug}`} className="line-clamp-2 text-xs font-medium leading-snug hover:text-leaf-700 sm:text-sm">
           {product.name}
         </Link>
         <div className="mt-auto flex items-end justify-between gap-2 pt-1">
           <div>
-            <p className="font-display text-lg font-semibold text-ink">{taka(product.price)}</p>
-            {off > 0 && <p className="text-xs text-muted line-through">{taka(product.comparePrice)}</p>}
-            <p className="text-[11px] text-muted">{product.unit}</p>
+            <p className="font-display text-base font-semibold text-ink sm:text-lg">{taka(product.price)}</p>
+            {off > 0 && <p className="text-[11px] text-muted line-through sm:text-xs">{taka(product.comparePrice)}</p>}
+            <p className="text-[10.5px] text-muted sm:text-[11px]">{product.unit}</p>
           </div>
           <button
             onClick={() => add(product, 1)}
             disabled={busy || out}
             aria-label={`Add ${product.name} to cart`}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-leaf text-white transition-transform duration-200 hover:scale-105 hover:bg-leaf-600 disabled:scale-100 disabled:bg-ink/15"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-leaf text-white transition-transform duration-200 hover:scale-105 hover:bg-leaf-600 disabled:scale-100 disabled:bg-ink/15 sm:h-11 sm:w-11"
           >
             <Plus size={18} />
           </button>

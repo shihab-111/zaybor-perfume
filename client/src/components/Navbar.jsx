@@ -39,14 +39,14 @@ export default function Navbar() {
 
   useEffect(() => {
     if (mobileSearch) {
-      const t = setTimeout(() => mobileInputRef.current?.focus(), 140);
+      const t = setTimeout(() => mobileInputRef.current?.focus(), 110);
       return () => clearTimeout(t);
     }
   }, [mobileSearch]);
 
   useEffect(() => {
     if (desktopSearch) {
-      const t = setTimeout(() => desktopInputRef.current?.focus(), 160);
+      const t = setTimeout(() => desktopInputRef.current?.focus(), 120);
       return () => clearTimeout(t);
     }
   }, [desktopSearch]);
@@ -164,10 +164,10 @@ export default function Navbar() {
           fontFamily: "'Manrope', system-ui, sans-serif",
           textShadow: '0 1px 6px rgb(0 0 0 / 0.18)'
         }}
-        className={`hdr-enter sticky top-0 z-40 w-full transition-[background-color,backdrop-filter,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`hdr-enter sticky top-0 z-40 w-full transition-[background-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           scrolled
-            ? 'bg-[#0a0507]/85 shadow-[0_12px_36px_rgba(0,0,0,0.42)] backdrop-blur-xl'
-            : 'bg-[#0a0507]/55 backdrop-blur-md'
+            ? 'bg-[#0a0507]/88 shadow-[0_12px_36px_rgba(0,0,0,0.42)] backdrop-blur-xl'
+            : 'bg-[#0a0507]/62 backdrop-blur-md'
         }`}
       >
         {/* Cursor-tracking glass specular wash */}
@@ -179,12 +179,12 @@ export default function Navbar() {
           aria-hidden="true"
         />
 
-        <div className="relative mx-auto grid h-[60px] w-full max-w-[1680px] grid-cols-[auto_1fr_auto] items-center px-[18px] md:h-[68px] md:px-6 lg:h-[78px] lg:px-10">
+        <div className="relative mx-auto grid h-[58px] w-full max-w-[1680px] grid-cols-[auto_1fr_auto] items-center px-4 md:h-[66px] md:px-6 lg:h-[74px] lg:px-10">
           {/* Left Zone: Drawer button + Animated Logo + Mobile Search Icon */}
           <div className="flex items-center gap-2 sm:gap-3">
             <button
               type="button"
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/25 text-white/90 transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] active:scale-95 lg:hidden"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/25 text-white/90 transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] active:scale-95 lg:hidden"
               onClick={() => setOpen(true)}
               aria-label="Open menu"
             >
@@ -198,7 +198,7 @@ export default function Navbar() {
               onClick={() => setMobileSearch((s) => !s)}
               aria-label={mobileSearch ? 'Close search' : 'Search fragrances'}
               aria-expanded={mobileSearch}
-              className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 md:hidden ${
+              className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border transition-[color,background-color,border-color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 md:hidden ${
                 mobileSearch
                   ? 'border-white bg-white text-[#0b1a26]'
                   : 'border-white/25 text-white/90 hover:border-white hover:bg-white hover:text-[#0b1a26]'
@@ -220,7 +220,7 @@ export default function Navbar() {
               onPointerLeave={() => setHoverIdx(null)}
               className="relative hidden items-center rounded-full border border-white/[0.14] bg-white/[0.04] p-1 backdrop-blur-sm lg:flex"
             >
-              {/* LTX-inspired gliding frosted glass capsule */}
+              {/* Gliding frosted glass capsule */}
               <div
                 aria-hidden="true"
                 style={{
@@ -257,59 +257,70 @@ export default function Navbar() {
             </nav>
           </div>
 
-          {/* Right Zone: Morphing Search + Animated Bag + LTX Shimmer Pill CTA */}
+          {/* Right Zone: GPU-Composited Morphing Search + Bag + Account/Sign In */}
           <div className="flex items-center gap-2 sm:gap-2.5">
-            {/* Desktop morphing frosted search */}
-            <form
-              onSubmit={submit}
-              className={`relative hidden items-center overflow-hidden rounded-full border backdrop-blur-md transition-[width,background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:flex ${
-                desktopSearch
-                  ? 'h-[36px] w-56 border-white/45 bg-white/[0.1] shadow-[0_8px_24px_rgba(0,0,0,0.28)] lg:h-[38px] lg:w-64'
-                  : 'h-[36px] w-[36px] border-white/35 bg-transparent hover:border-white hover:bg-white hover:text-[#0b1a26] lg:h-[38px] lg:w-[38px]'
-              }`}
-            >
+            {/* Desktop GPU-composited search bar (fixed width form scaled via transform+opacity, zero reflow/flash) */}
+            <div className="relative hidden h-[36px] w-[36px] shrink-0 md:block lg:h-[38px] lg:w-[38px]">
               <button
-                type={desktopSearch ? 'submit' : 'button'}
-                onClick={() => {
-                  if (!desktopSearch) setDesktopSearch(true);
-                }}
+                type="button"
+                onClick={() => setDesktopSearch(true)}
                 aria-label="Search fragrances"
-                className={`grid h-full w-[36px] shrink-0 place-items-center transition-colors duration-200 lg:w-[38px] ${
-                  desktopSearch ? 'text-white/75 hover:text-white' : 'text-current'
+                aria-expanded={desktopSearch}
+                className={`grid h-full w-full place-items-center rounded-full border border-white/35 bg-transparent text-white transition-[opacity,transform,background-color,color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] ${
+                  desktopSearch ? 'pointer-events-none scale-90 opacity-0' : 'scale-100 opacity-100'
                 }`}
               >
                 <Search size={15} />
               </button>
 
-              <input
-                ref={desktopInputRef}
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                onKeyDown={(e) => e.key === 'Escape' && setDesktopSearch(false)}
-                placeholder="Search oud, rose…"
-                aria-label="Search fragrances input"
-                tabIndex={desktopSearch ? 0 : -1}
-                className={`h-full min-w-0 flex-1 bg-transparent pr-8 text-[14px] tracking-[-0.02em] text-white placeholder:text-white/55 focus:outline-none transition-opacity duration-200 ${
-                  desktopSearch ? 'opacity-100' : 'pointer-events-none opacity-0'
+              <form
+                onSubmit={submit}
+                style={{
+                  transform: desktopSearch
+                    ? 'translate3d(0, -50%, 0) scaleX(1)'
+                    : 'translate3d(10px, -50%, 0) scaleX(0.32)',
+                  opacity: desktopSearch ? 1 : 0
+                }}
+                className={`absolute right-0 top-1/2 z-20 flex h-[36px] w-60 origin-right items-center overflow-hidden rounded-full border border-white/35 bg-[#160a0f]/95 shadow-[0_10px_28px_rgba(0,0,0,0.45)] backdrop-blur-xl transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,opacity] lg:h-[38px] lg:w-64 ${
+                  desktopSearch ? 'pointer-events-auto' : 'pointer-events-none'
                 }`}
-              />
+              >
+                <button
+                  type="submit"
+                  tabIndex={desktopSearch ? 0 : -1}
+                  aria-label="Submit fragrance search"
+                  className="grid h-full w-[38px] shrink-0 place-items-center text-white/75 transition-colors hover:text-white"
+                >
+                  <Search size={15} />
+                </button>
 
-              {desktopSearch && (
+                <input
+                  ref={desktopInputRef}
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Escape' && setDesktopSearch(false)}
+                  placeholder="Search oud, rose…"
+                  aria-label="Search fragrances input"
+                  tabIndex={desktopSearch ? 0 : -1}
+                  className="h-full min-w-0 flex-1 bg-transparent pr-8 text-[14px] tracking-[-0.02em] text-white placeholder:text-white/55 focus:outline-none"
+                />
+
                 <button
                   type="button"
                   onClick={() => setDesktopSearch(false)}
+                  tabIndex={desktopSearch ? 0 : -1}
                   aria-label="Close search"
-                  className="absolute right-2.5 text-white/65 transition-colors hover:text-white"
+                  className="absolute right-2.5 grid h-6 w-6 place-items-center rounded-full text-white/65 transition-colors hover:text-white"
                 >
                   <X size={14} />
                 </button>
-              )}
-            </form>
+              </form>
+            </div>
 
-            {/* Shopping bag with animated add pop */}
+            {/* Shopping bag */}
             <Link
               to="/cart"
-              className={`relative grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full border border-white/35 bg-transparent text-white transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] hover:[text-shadow:none] active:scale-95 md:h-[36px] md:w-[36px] lg:h-[38px] lg:w-[38px] ${
+              className={`relative grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/35 bg-transparent text-white transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] hover:[text-shadow:none] active:scale-95 lg:h-[38px] lg:w-[38px] ${
                 bagPop ? 'hdr-bag-pop' : ''
               }`}
               aria-label={`Cart, ${count} items`}
@@ -322,14 +333,14 @@ export default function Navbar() {
               )}
             </Link>
 
-            {/* Primary CTA / Account trigger — LTX pill outline with diagonal sheen & white invert */}
+            {/* Primary CTA / Account trigger */}
             {user ? (
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => setMenu((m) => !m)}
                   onBlur={() => setTimeout(() => setMenu(false), 150)}
-                  className="hdr-cta relative flex h-[34px] items-center gap-2 rounded-full border border-white/75 bg-transparent pl-1.5 pr-3 text-[13px] tracking-[-0.04em] text-white transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] after:absolute after:-inset-x-2.5 after:-inset-y-1.5 hover:border-white hover:bg-white hover:text-[#0b1a26] hover:[text-shadow:none] active:scale-95 md:h-[36px] md:text-[14px] md:after:hidden lg:h-[38px] lg:pr-4 lg:text-[16px]"
+                  className="hdr-cta relative flex h-9 items-center gap-2 rounded-full border border-white/75 bg-transparent pl-1.5 pr-3 text-[13px] tracking-[-0.04em] text-white transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] hover:[text-shadow:none] active:scale-95 md:text-[14px] lg:h-[38px] lg:pr-4 lg:text-[16px]"
                 >
                   <span className="grid h-6 w-6 place-items-center rounded-full bg-leaf text-[11px] font-semibold text-white">
                     {user.name.charAt(0).toUpperCase()}
@@ -374,7 +385,7 @@ export default function Navbar() {
             ) : (
               <Link
                 to="/login"
-                className="hdr-cta relative inline-flex h-[34px] min-w-[84px] shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-white/75 bg-transparent px-4 text-[13px] font-normal leading-[1.2] tracking-[-0.04em] text-white transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] after:absolute after:-inset-x-2.5 after:-inset-y-1.5 hover:border-white hover:bg-white hover:text-[#0b1a26] hover:[text-shadow:none] focus-visible:border-white focus-visible:bg-white focus-visible:text-[#0b1a26] active:scale-95 md:h-[36px] md:min-w-[116px] md:text-[14px] md:after:hidden lg:h-[38px] lg:min-w-[144px] lg:text-[17px]"
+                className="hdr-cta relative inline-flex h-9 min-w-[78px] shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-white/75 bg-transparent px-3.5 text-[13px] font-normal leading-[1.2] tracking-[-0.04em] text-white transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] hover:[text-shadow:none] focus-visible:border-white focus-visible:bg-white focus-visible:text-[#0b1a26] active:scale-95 sm:min-w-[88px] sm:px-4 md:min-w-[112px] md:text-[14px] lg:h-[38px] lg:min-w-[140px] lg:text-[16px]"
               >
                 Sign in
               </Link>
@@ -382,41 +393,41 @@ export default function Navbar() {
           </div>
         </div>
 
-        {/* Smooth slide-open mobile search drawer */}
+        {/* GPU-composited floating mobile search bar (no header layout reflow or blur jitter) */}
         <div
-          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:hidden ${
-            mobileSearch ? 'grid-rows-[1fr] opacity-100' : 'pointer-events-none grid-rows-[0fr] opacity-0'
+          style={{
+            transform: mobileSearch ? 'translate3d(0, 0, 0)' : 'translate3d(0, -10px, 0)',
+            opacity: mobileSearch ? 1 : 0
+          }}
+          className={`absolute inset-x-0 top-full z-30 border-b border-white/15 bg-[#0d0609]/95 px-4 py-3 shadow-[0_18px_36px_rgba(0,0,0,0.55)] backdrop-blur-xl transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,opacity] md:hidden ${
+            mobileSearch ? 'pointer-events-auto' : 'pointer-events-none'
           }`}
         >
-          <div className="overflow-hidden">
-            <div className="border-t border-white/10 px-[18px] pb-3 pt-2.5">
-              <form onSubmit={submit} className="relative flex items-center gap-2">
-                <div className="relative flex-1">
-                  <Search
-                    size={15}
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-white/60"
-                  />
-                  <input
-                    ref={mobileInputRef}
-                    value={q}
-                    onChange={(e) => setQ(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Escape' && setMobileSearch(false)}
-                    placeholder="Search oud, rose, amber…"
-                    tabIndex={mobileSearch ? 0 : -1}
-                    className="h-9 w-full rounded-full border border-white/25 bg-white/[0.08] pl-9 pr-4 text-sm text-white placeholder:text-white/55 focus:border-white focus:outline-none"
-                    aria-label="Search products"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  tabIndex={mobileSearch ? 0 : -1}
-                  className="h-9 shrink-0 rounded-full border border-white/75 px-4 text-xs font-medium text-white transition-colors hover:bg-white hover:text-[#0b1a26]"
-                >
-                  Go
-                </button>
-              </form>
+          <form onSubmit={submit} className="relative flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search
+                size={15}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-white/60"
+              />
+              <input
+                ref={mobileInputRef}
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                onKeyDown={(e) => e.key === 'Escape' && setMobileSearch(false)}
+                placeholder="Search oud, rose, amber…"
+                tabIndex={mobileSearch ? 0 : -1}
+                className="h-10 w-full rounded-full border border-white/25 bg-white/[0.08] pl-9 pr-4 text-sm text-white placeholder:text-white/55 focus:border-white focus:outline-none"
+                aria-label="Search products"
+              />
             </div>
-          </div>
+            <button
+              type="submit"
+              tabIndex={mobileSearch ? 0 : -1}
+              className="h-10 shrink-0 rounded-full border border-white/75 px-4 text-xs font-medium text-white transition-colors hover:bg-white hover:text-[#0b1a26]"
+            >
+              Search
+            </button>
+          </form>
         </div>
       </header>
 

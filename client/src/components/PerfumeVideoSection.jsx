@@ -273,12 +273,12 @@ export default function PerfumeVideoSection() {
   };
 
   return (
-    <section ref={sectionRef} className="wrap mt-20 md:mt-24" aria-labelledby="scent-films-heading">
+    <section ref={sectionRef} className="wrap mt-12 md:mt-16" aria-labelledby="scent-films-heading">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2
             id="scent-films-heading"
-            className="font-display text-[clamp(1.85rem,3.2vw,2.9rem)] font-semibold"
+            className="font-display text-[clamp(1.65rem,3.2vw,2.6rem)] font-semibold"
           >
             Inside the atelier
           </h2>

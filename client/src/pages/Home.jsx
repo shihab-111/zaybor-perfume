@@ -39,10 +39,10 @@ export default function Home() {
       <BrandEssenceSection />
 
       {loading && categories.length === 0 ? (
-        <section className="wrap mt-14 animate-pulse md:mt-24">
+        <section className="wrap mt-10 animate-pulse md:mt-14">
           <div className="h-8 w-48 rounded bg-ink/10" />
           <div className="mt-2 h-4 w-64 rounded bg-ink/8" />
-          <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
             {[1, 2, 3, 4, 5].map((i) => (
               <div key={i} className="aspect-[4/5] rounded-xl2 bg-ink/10 sm:aspect-[3/4]" />
             ))}
@@ -51,16 +51,16 @@ export default function Home() {
       ) : null}
 
       {/* ---------- Categories ---------- */}
-      <section id="collections" className="wrap mt-14 scroll-mt-28 md:mt-24">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+      <section id="collections" className="wrap mt-10 scroll-mt-24 md:mt-16">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="font-display text-[clamp(1.75rem,3vw,2.75rem)] font-semibold">Shop by scent family</h2>
-            <p className="mt-2 text-muted">Five fragrance families, blended in small batches for lasting projection.</p>
+            <h2 className="font-display text-[clamp(1.65rem,3vw,2.6rem)] font-semibold">Shop by scent family</h2>
+            <p className="mt-1.5 text-sm text-muted sm:text-base">Five fragrance families, blended in small batches for lasting projection.</p>
           </div>
           <Link to="/shop" className="btn-ghost">All fragrances <ArrowRight size={15} /></Link>
         </div>
 
-        <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
           {categories.map((c) => (
             <Link key={c._id} to={`/shop?category=${c.slug}`} className="group relative overflow-hidden rounded-xl2 border border-ink/10 bg-surface">
               <div className="aspect-[4/5] bg-sprout/60 sm:aspect-[3/4]">
@@ -70,9 +70,9 @@ export default function Home() {
                   <div className="grid h-full place-items-center"><img src="/images/zaybor_logo.jpg" alt="Zaybor Perfume" loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-14 w-14 rounded-lg object-cover opacity-70" /></div>
                 )}
               </div>
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent p-4 pt-12">
-                <p className="font-medium text-white">{c.name}</p>
-                <p className="text-xs text-white/70">{c.productCount} scent{c.productCount === 1 ? '' : 's'}</p>
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent p-3.5 pt-10 sm:p-4 sm:pt-12">
+                <p className="text-sm font-medium text-white sm:text-base">{c.name}</p>
+                <p className="text-[11px] text-white/70 sm:text-xs">{c.productCount} scent{c.productCount === 1 ? '' : 's'}</p>
               </div>
             </Link>
           ))}
@@ -80,16 +80,18 @@ export default function Home() {
       </section>
 
       {/* ---------- 3D Interactive Perfume Archive Ring ---------- */}
-      <PerfumeRingPortfolio products={allProducts} />
+      <div className="mt-10 md:mt-16">
+        <PerfumeRingPortfolio products={allProducts} />
+      </div>
 
       {/* ---------- Horizontal Side-Scrolling Video Atelier ---------- */}
       <PerfumeVideoSection />
 
       {/* ---------- New arrivals ---------- */}
       {fresh.length > 0 && (
-        <section className="wrap mt-24">
-          <h2 className="font-display text-[clamp(1.75rem,3vw,2.75rem)] font-semibold">New releases</h2>
-          <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+        <section className="wrap mt-12 md:mt-16">
+          <h2 className="font-display text-[clamp(1.65rem,3vw,2.6rem)] font-semibold">New releases</h2>
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-7 sm:gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {fresh.slice(0, 5).map((p) => <ProductCard key={p._id} product={p} />)}
           </div>
         </section>
