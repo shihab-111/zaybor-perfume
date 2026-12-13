@@ -179,38 +179,24 @@ export default function Navbar() {
           aria-hidden="true"
         />
 
-        <div className="relative mx-auto grid h-[58px] w-full max-w-[1680px] grid-cols-[auto_1fr_auto] items-center px-4 md:h-[66px] md:px-6 lg:h-[74px] lg:px-10">
-          {/* Left Zone: Drawer button + Animated Logo + Mobile Search Icon */}
-          <div className="flex items-center gap-2 sm:gap-3">
+        <div className="relative mx-auto flex h-[58px] w-full max-w-[1680px] items-center justify-between gap-2 px-3 sm:px-4 md:h-[66px] md:px-6 lg:grid lg:h-[74px] lg:grid-cols-[1fr_auto_1fr] lg:gap-4 lg:px-10">
+          {/* Left Zone: Drawer button + Animated Logo */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-3 lg:justify-self-start">
             <button
               type="button"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/25 text-white/90 transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] active:scale-95 lg:hidden"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/25 text-white/90 transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] active:scale-95 sm:h-9 sm:w-9 lg:hidden"
               onClick={() => setOpen(true)}
               aria-label="Open menu"
             >
-              <Menu size={16} />
+              <Menu size={15} />
             </button>
 
             <Logo light />
-
-            <button
-              type="button"
-              onClick={() => setMobileSearch((s) => !s)}
-              aria-label={mobileSearch ? 'Close search' : 'Search fragrances'}
-              aria-expanded={mobileSearch}
-              className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border transition-[color,background-color,border-color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 md:hidden ${
-                mobileSearch
-                  ? 'border-white bg-white text-[#0b1a26]'
-                  : 'border-white/25 text-white/90 hover:border-white hover:bg-white hover:text-[#0b1a26]'
-              }`}
-            >
-              {mobileSearch ? <X size={15} /> : <Search size={15} />}
-            </button>
           </div>
 
-          {/* Middle Zone: Sliding Frosted Glass Pill Navigation */}
-          <div className="flex min-w-0 items-center pl-4 md:pl-[34px] lg:pl-[clamp(40px,4vw,64px)]">
-            <span className="hidden whitespace-nowrap text-[14px] leading-[1.2] tracking-[-0.04em] text-white/80 md:inline-block lg:hidden">
+          {/* Middle Zone: Centered Frosted Glass Pill Navigation on PC */}
+          <div className="hidden min-w-0 items-center justify-center md:flex lg:justify-self-center">
+            <span className="whitespace-nowrap text-[14px] leading-[1.2] tracking-[-0.04em] text-white/80 lg:hidden">
               Artisanal Extraits &amp; Aged Oud
             </span>
 
@@ -244,7 +230,7 @@ export default function Navbar() {
                     onPointerEnter={() => setHoverIdx(idx)}
                     onFocus={() => setHoverIdx(idx)}
                     onBlur={() => setHoverIdx(null)}
-                    className={`relative z-10 whitespace-nowrap shrink-0 rounded-full px-4 py-1.5 text-[15px] xl:text-[16px] leading-[1.2] tracking-[-0.04em] transition-colors duration-300 ${
+                    className={`relative z-10 whitespace-nowrap shrink-0 rounded-full px-3.5 py-1.5 text-[15px] xl:px-4 xl:text-[16px] leading-[1.2] tracking-[-0.04em] transition-colors duration-300 ${
                       isTarget || isActive
                         ? 'text-white font-medium'
                         : 'text-white/70 hover:text-white'
@@ -257,8 +243,23 @@ export default function Navbar() {
             </nav>
           </div>
 
-          {/* Right Zone: GPU-Composited Morphing Search + Bag + Account/Sign In */}
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          {/* Right Zone: Mobile Search + Desktop Morphing Search + Bag + Account/Sign In */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5 lg:justify-self-end">
+            {/* Mobile search trigger placed cleanly beside Bag with zero overlap */}
+            <button
+              type="button"
+              onClick={() => setMobileSearch((s) => !s)}
+              aria-label={mobileSearch ? 'Close search' : 'Search fragrances'}
+              aria-expanded={mobileSearch}
+              className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border transition-[color,background-color,border-color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 sm:h-9 sm:w-9 md:hidden ${
+                mobileSearch
+                  ? 'border-white bg-white text-[#0b1a26]'
+                  : 'border-white/30 text-white/90 hover:border-white hover:bg-white hover:text-[#0b1a26]'
+              }`}
+            >
+              {mobileSearch ? <X size={14} /> : <Search size={14} />}
+            </button>
+
             {/* Desktop GPU-composited search bar (fixed width form scaled via transform+opacity, zero reflow/flash) */}
             <div className="relative hidden h-[36px] w-[36px] shrink-0 md:block lg:h-[38px] lg:w-[38px]">
               <button
@@ -320,12 +321,12 @@ export default function Navbar() {
             {/* Shopping bag */}
             <Link
               to="/cart"
-              className={`relative grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/35 bg-transparent text-white transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] hover:[text-shadow:none] active:scale-95 lg:h-[38px] lg:w-[38px] ${
+              className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/35 bg-transparent text-white transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] hover:[text-shadow:none] active:scale-95 sm:h-9 sm:w-9 lg:h-[38px] lg:w-[38px] ${
                 bagPop ? 'hdr-bag-pop' : ''
               }`}
               aria-label={`Cart, ${count} items`}
             >
-              <ShoppingBag size={15} />
+              <ShoppingBag size={14} />
               {count > 0 && (
                 <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-leaf px-1 text-[10px] font-semibold text-white ring-1 ring-white/40 transition-transform duration-300 sm:h-5 sm:min-w-5 sm:text-[11px]">
                   {count}
@@ -340,7 +341,7 @@ export default function Navbar() {
                   type="button"
                   onClick={() => setMenu((m) => !m)}
                   onBlur={() => setTimeout(() => setMenu(false), 150)}
-                  className="hdr-cta relative flex h-9 items-center gap-2 rounded-full border border-white/75 bg-transparent pl-1.5 pr-3 text-[13px] tracking-[-0.04em] text-white transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] hover:[text-shadow:none] active:scale-95 md:text-[14px] lg:h-[38px] lg:pr-4 lg:text-[16px]"
+                  className="hdr-cta relative flex h-8 items-center gap-1.5 rounded-full border border-white/75 bg-transparent pl-1 pr-2.5 text-[12.5px] tracking-[-0.04em] text-white transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] hover:[text-shadow:none] active:scale-95 sm:h-9 sm:gap-2 sm:pl-1.5 sm:pr-3 sm:text-[13px] md:text-[14px] lg:h-[38px] lg:pr-4 lg:text-[16px]"
                 >
                   <span className="grid h-6 w-6 place-items-center rounded-full bg-leaf text-[11px] font-semibold text-white">
                     {user.name.charAt(0).toUpperCase()}
@@ -385,7 +386,7 @@ export default function Navbar() {
             ) : (
               <Link
                 to="/login"
-                className="hdr-cta relative inline-flex h-9 min-w-[78px] shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-white/75 bg-transparent px-3.5 text-[13px] font-normal leading-[1.2] tracking-[-0.04em] text-white transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] hover:[text-shadow:none] focus-visible:border-white focus-visible:bg-white focus-visible:text-[#0b1a26] active:scale-95 sm:min-w-[88px] sm:px-4 md:min-w-[112px] md:text-[14px] lg:h-[38px] lg:min-w-[140px] lg:text-[16px]"
+                className="hdr-cta relative inline-flex h-8 min-w-[66px] shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-white/75 bg-transparent px-3 text-[12.5px] font-normal leading-[1.2] tracking-[-0.04em] text-white transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] hover:[text-shadow:none] focus-visible:border-white focus-visible:bg-white focus-visible:text-[#0b1a26] active:scale-95 sm:h-9 sm:min-w-[84px] sm:px-4 sm:text-[13px] md:min-w-[112px] md:text-[14px] lg:h-[38px] lg:min-w-[140px] lg:text-[16px]"
               >
                 Sign in
               </Link>

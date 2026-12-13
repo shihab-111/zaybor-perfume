@@ -1269,7 +1269,8 @@ export default function PerfumeRingPortfolio({ products = [] }) {
       sim.dragSamples.push({ x: e.clientX, t: now });
       if (sim.dragSamples.length > 6) sim.dragSamples.shift();
 
-      if (sim.dragMode === 'pending' && Math.hypot(dx, dy) > 6) {
+      const dragThreshold = e.pointerType === 'touch' ? 14 : 6;
+      if (sim.dragMode === 'pending' && Math.hypot(dx, dy) > dragThreshold) {
         // On touch devices, vertical swipe must belong cleanly to page scrolling (no tilt lock!)
         if (e.pointerType === 'touch' && Math.abs(dy) > Math.abs(dx) * 1.1) {
           resetDrag();

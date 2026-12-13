@@ -75,24 +75,16 @@ function formatClock(sec) {
   return `0:${String(s).padStart(2, '0')}`;
 }
 
-function VideoReelCard({ film, activeId, sectionVisible, onActivate }) {
+function VideoReelCard({ film, playing, sectionVisible, onToggle }) {
   const imgRef = useRef(null);
   const barRef = useRef(null);
   const animRef = useRef(null);
   const elapsedRef = useRef(0);
 
-  const [playing, setPlaying] = useState(film.id === 'velvet-oud');
   const [muted, setMuted] = useState(true);
   const [clockSec, setClockSec] = useState(0);
 
-  // Sync with parent active card if another reel is manually started
-  useEffect(() => {
-    if (activeId && activeId !== film.id && playing) {
-      setPlaying(false);
-    }
-  }, [activeId, film.id, playing]);
-
-  // GPU-composited Ken Burns motion via WAAPI (0% CPU rasterization, paused offscreen)
+  // GPU-composited Ken Burns motion via WAAPI (paused offscreen or when inactive)
   useEffect(() => {
     const el = imgRef.current;
     if (!el) return;
@@ -155,15 +147,9 @@ function VideoReelCard({ film, activeId, sectionVisible, onActivate }) {
     return () => cancelAnimationFrame(rafId);
   }, [film.duration, playing, sectionVisible]);
 
-  const togglePlay = () => {
-    const next = !playing;
-    setPlaying(next);
-    if (next) onActivate(film.id);
-  };
-
   return (
-    <article className="group relative flex w-[78vw] max-w-[295px] shrink-0 snap-start flex-col overflow-hidden rounded-xl2 border border-ink/12 bg-surface shadow-soft sm:w-[300px] sm:max-w-none lg:w-[320px]">
-      <div className="relative aspect-[9/14] w-full overflow-hidden bg-wash">
+    <article className="group relative flex w-[76vw] max-w-[290px] shrink-0 snap-start flex-col overflow-hidden rounded-xl2 border border-ink/12 bg-surface shadow-soft sm:w-[300px] sm:max-w-none lg:w-[320px]">
+      <div className="relative aspect-[3/4] w-full overflow-hidden bg-wash sm:aspect-[9/14]">
         <img
           ref={imgRef}
           src={film.poster}
@@ -183,37 +169,56 @@ function VideoReelCard({ film, activeId, sectionVisible, onActivate }) {
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/20" />
 
+        {/* Full-card touch/click play toggle overlay */}
+        <button
+          type="button"
+          onClick={() => onToggle(film.id)}
+          aria-label={playing ? `Pause ${film.title}` : `Play ${film.title}`}
+          aria-pressed={playing}
+          className="absolute inset-0 z-10 cursor-pointer touch-manipulation focus-visible:ring-inset"
+        />
+
+        {/* Center play affordance cue when paused on mobile/desktop */}
+        {!playing && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center pb-14"
+          >
+            <span className="grid h-12 w-12 place-items-center rounded-full border border-white/35 bg-black/55 text-white backdrop-blur-md transition-transform duration-200 group-hover:scale-110">
+              <Play size={18} className="translate-x-[1px]" />
+            </span>
+          </div>
+        )}
+
         {/* Top control bar: Play/Pause + Sound */}
-        <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4">
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between p-3.5 sm:p-4">
           <button
             type="button"
-            onClick={togglePlay}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggle(film.id);
+            }}
             aria-label={playing ? `Pause ${film.title}` : `Play ${film.title}`}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur-sm transition-colors hover:border-leaf-700 hover:bg-leaf"
+            className="pointer-events-auto flex h-10 w-10 touch-manipulation items-center justify-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur-sm transition-colors hover:border-leaf-700 hover:bg-leaf active:scale-95"
           >
             {playing ? <Pause size={16} /> : <Play size={16} className="translate-x-[1px]" />}
           </button>
 
           <button
             type="button"
-            onClick={() => setMuted((m) => !m)}
+            onClick={(e) => {
+              e.stopPropagation();
+              setMuted((m) => !m);
+            }}
             aria-label={muted ? 'Unmute video' : 'Mute video'}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white/85 backdrop-blur-sm transition-colors hover:text-white"
+            className="pointer-events-auto flex h-10 w-10 touch-manipulation items-center justify-center rounded-full border border-white/20 bg-black/50 text-white/85 backdrop-blur-sm transition-colors hover:text-white active:scale-95"
           >
             {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
           </button>
         </div>
 
-        {/* Clickable center play hit area */}
-        <button
-          type="button"
-          onClick={togglePlay}
-          aria-label={playing ? `Pause ${film.title}` : `Play ${film.title}`}
-          className="absolute inset-x-0 bottom-36 top-16 cursor-pointer focus-visible:ring-inset"
-        />
-
         {/* Bottom editorial info & composited progress bar */}
-        <div className="absolute inset-x-0 bottom-0 p-5">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-4 sm:p-5">
           <div className="flex items-center justify-between text-xs text-white/75 tabular-nums">
             <span>{film.family}</span>
             <span>
@@ -221,14 +226,14 @@ function VideoReelCard({ film, activeId, sectionVisible, onActivate }) {
             </span>
           </div>
 
-          <h3 className="mt-1.5 font-display text-2xl font-semibold leading-tight text-white">
+          <h3 className="mt-1 font-display text-xl font-semibold leading-tight text-white sm:mt-1.5 sm:text-2xl">
             {film.title}
           </h3>
           <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-white/75">
             {film.notes}
           </p>
 
-          <div className="mt-3.5 h-1 w-full overflow-hidden rounded-full bg-white/20">
+          <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-white/20 sm:mt-3.5">
             <div
               ref={barRef}
               className="h-full w-full origin-left rounded-full bg-leaf-700"
@@ -238,7 +243,8 @@ function VideoReelCard({ film, activeId, sectionVisible, onActivate }) {
 
           <Link
             to={film.to}
-            className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-leaf-700 transition-colors hover:text-white"
+            onClick={(e) => e.stopPropagation()}
+            className="pointer-events-auto mt-3.5 inline-flex items-center gap-1.5 touch-manipulation py-1 text-xs font-medium text-leaf-700 transition-colors hover:text-white sm:mt-4"
           >
             Shop this scent <ArrowRight size={13} />
           </Link>
@@ -251,7 +257,7 @@ function VideoReelCard({ film, activeId, sectionVisible, onActivate }) {
 export default function PerfumeVideoSection() {
   const sectionRef = useRef(null);
   const railRef = useRef(null);
-  const [activeId, setActiveId] = useState('velvet-oud');
+  const [playingId, setPlayingId] = useState('velvet-oud');
   const [sectionVisible, setSectionVisible] = useState(false);
 
   useEffect(() => {
@@ -261,15 +267,19 @@ export default function PerfumeVideoSection() {
       (entries) => {
         setSectionVisible(entries[0]?.isIntersecting ?? false);
       },
-      { threshold: 0.05, rootMargin: '100px 0px' }
+      { threshold: 0.05, rootMargin: '120px 0px' }
     );
     io.observe(el);
     return () => io.disconnect();
   }, []);
 
+  const handleToggle = (id) => {
+    setPlayingId((cur) => (cur === id ? null : id));
+  };
+
   const scrollBy = (dir) => {
     if (!railRef.current) return;
-    railRef.current.scrollBy({ left: dir * 320, behavior: 'smooth' });
+    railRef.current.scrollBy({ left: dir * 300, behavior: 'smooth' });
   };
 
   return (
@@ -283,7 +293,7 @@ export default function PerfumeVideoSection() {
             Inside the atelier
           </h2>
           <p className="mt-2 text-sm text-muted sm:text-base">
-            Scroll sideways to explore each fragrance film, its scent pyramid, and the bottle behind it.
+            Swipe or tap any fragrance film to explore its scent pyramid and bottle.
           </p>
         </div>
 
@@ -292,7 +302,7 @@ export default function PerfumeVideoSection() {
             type="button"
             onClick={() => scrollBy(-1)}
             aria-label="Scroll videos left"
-            className="grid h-11 w-11 place-items-center rounded-full border border-ink/15 bg-surface text-ink transition-colors hover:border-leaf hover:text-leaf-700"
+            className="grid h-11 w-11 touch-manipulation place-items-center rounded-full border border-ink/15 bg-surface text-ink transition-colors hover:border-leaf hover:text-leaf-700"
           >
             <ChevronLeft size={18} />
           </button>
@@ -300,7 +310,7 @@ export default function PerfumeVideoSection() {
             type="button"
             onClick={() => scrollBy(1)}
             aria-label="Scroll videos right"
-            className="grid h-11 w-11 place-items-center rounded-full border border-ink/15 bg-surface text-ink transition-colors hover:border-leaf hover:text-leaf-700"
+            className="grid h-11 w-11 touch-manipulation place-items-center rounded-full border border-ink/15 bg-surface text-ink transition-colors hover:border-leaf hover:text-leaf-700"
           >
             <ChevronRight size={18} />
           </button>
@@ -309,15 +319,15 @@ export default function PerfumeVideoSection() {
 
       <div
         ref={railRef}
-        className="rail mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4 scroll-smooth touch-pan-x sm:gap-5"
+        className="rail mt-6 flex snap-x snap-proximity gap-3.5 overflow-x-auto overscroll-x-contain pb-4 sm:mt-8 sm:gap-5"
       >
         {FILMS.map((film) => (
           <VideoReelCard
             key={film.id}
             film={film}
-            activeId={activeId}
+            playing={playingId === film.id}
             sectionVisible={sectionVisible}
-            onActivate={setActiveId}
+            onToggle={handleToggle}
           />
         ))}
       </div>
