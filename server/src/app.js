@@ -34,7 +34,7 @@ const origins = process.env.CLIENT_URL
   : true;
 app.use(cors({ origin: origins, credentials: true }));
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' }, contentSecurityPolicy: false }));
-app.use(compression());
+app.use(compression({ threshold: 1024 }));
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(cookieParser());
@@ -92,11 +92,30 @@ if (fs.existsSync(rootPublic)) {
   app.use(express.static(rootPublic, { maxAge: '7d' }));
 }
 
-// Serve the built React app (single-host deployment)
+// Serve the built React app (single-host deployment) with immutable caching on hashed assets
 const clientDist = path.resolve(__dirname, '../../client/dist');
 if (fs.existsSync(clientDist)) {
-  app.use(express.static(clientDist));
-  app.get(/^(?!\/api\/).*/, (req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+  app.use('/assets', express.static(path.join(clientDist, 'assets'), {
+    maxAge: '1y',
+    immutable: true,
+    setHeaders(res, filePath) {
+      if (filePath.endsWith('.mp4')) {
+        res.setHeader('Cache-Control', 'public, max-age=604800');
+      }
+    }
+  }));
+  app.use(express.static(clientDist, {
+    maxAge: '7d',
+    setHeaders(res, filePath) {
+      if (filePath.endsWith('index.html')) {
+        res.setHeader('Cache-Control', 'no-cache');
+      }
+    }
+  }));
+  app.get(/^(?!\/api\/).*/, (req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile(path.join(clientDist, 'index.html'));
+  });
 }
 
 app.use(notFound);

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Phone, Mail, MapPin, Facebook, Instagram, ArrowUpRight } from 'lucide-react';
 import Logo from './Logo';
@@ -41,28 +41,22 @@ const WORDMARK = 'ZAYBOR PERFUME';
 export default function Footer() {
   const footerRef = useRef(null);
   const videoRef = useRef(null);
+  const [shouldLoad, setShouldLoad] = useState(false);
 
   useEffect(() => {
     const el = footerRef.current;
-    const video = videoRef.current;
     if (!el) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (video) {
-      video.muted = true;
-      video.defaultMuted = true;
-      video.playsInline = true;
-      if (reducedMotion) {
-        video.pause();
-      } else {
-        video.play().catch(() => {});
-      }
-    }
+    let isInView = false;
 
-    let isInView = true;
     const syncVideo = () => {
+      const video = videoRef.current;
       if (!video || reducedMotion) return;
       if (isInView && !document.hidden) {
+        video.muted = true;
+        video.defaultMuted = true;
+        video.playsInline = true;
         video.play().catch(() => {});
       } else {
         video.pause();
@@ -75,24 +69,32 @@ export default function Footer() {
         isInView = inView;
         if (inView) {
           el.classList.add('is-visible');
+          setShouldLoad(true);
         }
         syncVideo();
       },
-      { threshold: 0.01, rootMargin: '240px 0px' }
+      { threshold: 0.01, rootMargin: '500px 0px' }
     );
     io.observe(el);
 
-    const onCanPlay = () => syncVideo();
     const onVisChange = () => syncVideo();
-    video?.addEventListener('canplay', onCanPlay);
     document.addEventListener('visibilitychange', onVisChange);
 
     return () => {
       io.disconnect();
-      video?.removeEventListener('canplay', onCanPlay);
       document.removeEventListener('visibilitychange', onVisChange);
     };
   }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !shouldLoad) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    video.muted = true;
+    video.defaultMuted = true;
+    video.playsInline = true;
+    video.play().catch(() => {});
+  }, [shouldLoad]);
 
   const onPointerMove = (e) => {
     const el = footerRef.current;
@@ -125,12 +127,12 @@ export default function Footer() {
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <video
           ref={videoRef}
-          src="/assets/aistudio/motionsites-background-27c4cfa0_710a6905.mp4"
-          autoPlay
+          src={shouldLoad ? '/assets/aistudio/motionsites-background-27c4cfa0_710a6905.mp4' : undefined}
+          autoPlay={shouldLoad}
           loop
           muted
           playsInline
-          preload="auto"
+          preload="none"
           className="h-full w-full object-cover object-[72%_32%] opacity-90 [transform:translate3d(0,0,0)] sm:object-[70%_34%] md:object-[68%_38%]"
         />
 

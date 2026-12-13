@@ -110,11 +110,10 @@
   will-change: translate;
 }
 
-/* Pre-intro hidden state */
+/* Pre-intro hidden state (keep bottleWrap visible immediately for fast LCP) */
 .ph-stage.ph-pre .ph-ch {
   transform: translateY(105%);
 }
-.ph-stage.ph-pre .ph-bottleWrap,
 .ph-stage.ph-pre .ph-shadowInner,
 .ph-stage.ph-pre .ph-acct,
 .ph-stage.ph-pre .ph-prodHeading,

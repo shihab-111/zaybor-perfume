@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import api from '@/api/client';
 import ProductCard from '@/components/ProductCard';
 import PerfumeHeroBanner from '@/components/PerfumeHeroBanner';
-import PerfumeRingPortfolio from '@/components/PerfumeRingPortfolio';
-import PerfumeVideoSection from '@/components/PerfumeVideoSection';
 import BrandEssenceSection from '@/components/BrandEssenceSection';
 import { imgSrc } from '@/lib/format';
+
+const PerfumeRingPortfolio = lazy(() => import('@/components/PerfumeRingPortfolio'));
+const PerfumeVideoSection = lazy(() => import('@/components/PerfumeVideoSection'));
 
 export default function Home() {
   const [allProducts, setAllProducts] = useState([]);
@@ -81,11 +82,15 @@ export default function Home() {
 
       {/* ---------- 3D Interactive Perfume Archive Ring ---------- */}
       <div className="mt-10 md:mt-16">
-        <PerfumeRingPortfolio products={allProducts} />
+        <Suspense fallback={<div className="h-[540px] w-full" aria-hidden="true" />}>
+          <PerfumeRingPortfolio products={allProducts} />
+        </Suspense>
       </div>
 
       {/* ---------- Horizontal Side-Scrolling Video Atelier ---------- */}
-      <PerfumeVideoSection />
+      <Suspense fallback={<div className="wrap mt-12 h-[420px] md:mt-16" aria-hidden="true" />}>
+        <PerfumeVideoSection />
+      </Suspense>
 
       {/* ---------- New arrivals ---------- */}
       {fresh.length > 0 && (

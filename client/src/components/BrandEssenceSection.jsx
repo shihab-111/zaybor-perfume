@@ -6,26 +6,22 @@ export default function BrandEssenceSection() {
   const sectionRef = useRef(null);
   const videoRef = useRef(null);
   const [userPaused, setUserPaused] = useState(false);
+  const [shouldLoad, setShouldLoad] = useState(false);
 
   useEffect(() => {
     const section = sectionRef.current;
-    const video = videoRef.current;
-    if (!section || !video) return;
-
-    video.muted = true;
-    video.defaultMuted = true;
-    video.playsInline = true;
+    if (!section) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion || userPaused) {
-      video.pause();
-      return;
-    }
-
     let inView = false;
 
     const syncPlayback = () => {
-      if (inView && !document.hidden && !userPaused) {
+      const video = videoRef.current;
+      if (!video || reducedMotion || userPaused) return;
+      if (inView && !document.hidden) {
+        video.muted = true;
+        video.defaultMuted = true;
+        video.playsInline = true;
         video.play().catch(() => {});
       } else {
         video.pause();
@@ -35,9 +31,10 @@ export default function BrandEssenceSection() {
     const io = new IntersectionObserver(
       (entries) => {
         inView = Boolean(entries[0]?.isIntersecting);
+        if (inView) setShouldLoad(true);
         syncPlayback();
       },
-      { rootMargin: '180px 0px', threshold: 0.02 }
+      { rootMargin: '450px 0px', threshold: 0.01 }
     );
     io.observe(section);
 
@@ -48,18 +45,31 @@ export default function BrandEssenceSection() {
     };
   }, [userPaused]);
 
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !shouldLoad) return;
+    if (userPaused) {
+      video.pause();
+    } else if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      video.muted = true;
+      video.defaultMuted = true;
+      video.playsInline = true;
+      video.play().catch(() => {});
+    }
+  }, [shouldLoad, userPaused]);
+
   return (
     <section ref={sectionRef} className="wrap relative z-10 mt-8 sm:mt-10 md:mt-14">
       <div className="relative flex min-h-[380px] w-full flex-col justify-end overflow-hidden rounded-[1.35rem] border border-white/14 bg-[#0A0507] shadow-soft sm:min-h-[450px] sm:rounded-[1.5rem] lg:min-h-[500px]">
-        {/* Full-bleed campaign background video */}
+        {/* Full-bleed campaign background video (loads smoothly as user approaches section) */}
         <video
           ref={videoRef}
-          src="/assets/aistudio/videoplayback_4f313f5a.mp4"
-          autoPlay
+          src={shouldLoad ? '/assets/aistudio/videoplayback_4f313f5a.mp4' : undefined}
+          autoPlay={shouldLoad && !userPaused}
           loop
           muted
           playsInline
-          preload="metadata"
+          preload="none"
           aria-hidden="true"
           className="absolute inset-0 h-full w-full object-cover object-center [transform:translate3d(0,0,0)]"
         />
@@ -70,8 +80,7 @@ export default function BrandEssenceSection() {
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'linear-gradient(135deg, rgba(136, 19, 55, 0.30) 0%, rgba(107, 15, 43, 0.18) 54%, rgba(253, 164, 175, 0.14) 100%)',
-            mixBlendMode: 'multiply'
+              'linear-gradient(135deg, rgba(76, 5, 25, 0.34) 0%, rgba(107, 15, 43, 0.22) 54%, rgba(253, 164, 175, 0.12) 100%)'
           }}
         />
 

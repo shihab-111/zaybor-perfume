@@ -837,11 +837,10 @@ export default function PerfumeHeroBanner({ products = [] }) {
       if (bottleFloatRef.current) {
         const a = bottleFloatRef.current.animate(
           [
-            { opacity: 0, transform: 'translateY(-10%) scale(.95) rotate(-3deg)' },
-            { opacity: 1, offset: 0.35 },
-            { opacity: 1, transform: 'translateY(0%) scale(1) rotate(0deg)' }
+            { transform: 'translate3d(0, -4%, 0) scale(.96)' },
+            { transform: 'translate3d(0, 0, 0) scale(1)' }
           ],
-          { duration: 680, delay: 90, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' }
+          { duration: 540, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' }
         );
         a.onfinish = () => a.cancel();
       }
@@ -1336,8 +1335,8 @@ export default function PerfumeHeroBanner({ products = [] }) {
                     src={p.image}
                     alt={p.name}
                     loading={i === START_INDEX ? 'eager' : 'lazy'}
-                    decoding="async"
-                    fetchpriority={i === START_INDEX ? 'high' : 'low'}
+                    decoding={i === START_INDEX ? 'sync' : 'async'}
+                    fetchPriority={i === START_INDEX ? 'high' : 'low'}
                     referrerPolicy="no-referrer"
                     className="ph-flaconImg"
                     style={{ filter: p.filter }}
