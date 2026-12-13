@@ -4,6 +4,7 @@ import { useEffect, Suspense, lazy } from 'react';
 
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import AmbientBackground from '@/components/AmbientBackground';
 import { RequireAuth, RequireAdmin } from '@/components/ProtectedRoute';
 
 const AdminLayout = lazy(() => import('@/components/AdminLayout'));
@@ -28,10 +29,13 @@ const AdminCustomers = lazy(() => import('@/pages/admin/AdminCustomers'));
 
 function StoreLayout() {
   return (
-    <div className="flex min-h-screen flex-col">
-      <Navbar />
-      <main className="flex-1"><Outlet /></main>
-      <Footer />
+    <div className="relative flex min-h-screen flex-col">
+      <AmbientBackground />
+      <div className="relative z-10 flex min-h-screen flex-col">
+        <Navbar />
+        <main className="flex-1"><Outlet /></main>
+        <Footer />
+      </div>
     </div>
   );
 }

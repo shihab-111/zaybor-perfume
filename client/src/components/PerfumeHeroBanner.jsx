@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ChevronLeft,
@@ -25,76 +25,76 @@ const GIANT_SCALE_CACHE = new Map();
 
 const THEMES = {
   Glacier: {
-    bgA: '#11060A', bgB: '#320817', bgDeep: '#0A0507', glow: '#6B0F2B',
-    ink: '#FBF3F5', sub: '#D4B2BC', esp: '#6B0F2B', gold: '#FECDD3',
-    burnt: '#FB7185', tip: '#FDA4AF', pale: '#FDE8EE', sh: '#000000',
-    disc: '#230D15', keyInk: '#2B0712', hexS: '#881337'
+    bgA: '#0B070C', bgB: '#18293D', bgDeep: '#0A0507', glow: '#38BDF8',
+    ink: '#FBF3F5', sub: '#C4D7EA', esp: '#1E3A5F', gold: '#BAE6FD',
+    burnt: '#38BDF8', tip: '#7DD3FC', pale: '#E0F2FE', sh: '#000000',
+    disc: '#132030', keyInk: '#0F253E', hexS: '#38BDF8'
   },
   Aqua: {
-    bgA: '#10060A', bgB: '#2E091A', bgDeep: '#0A0507', glow: '#7A1132',
-    ink: '#FBF3F5', sub: '#D1AFB9', esp: '#6B0F2B', gold: '#FDA4AF',
-    burnt: '#F43F5E', tip: '#FDA4AF', pale: '#FBF3F5', sh: '#000000',
-    disc: '#210C14', keyInk: '#2B0712', hexS: '#881337'
+    bgA: '#0A080C', bgB: '#112F38', bgDeep: '#0A0507', glow: '#2DD4BF',
+    ink: '#FBF3F5', sub: '#BDE2DF', esp: '#134E4A', gold: '#99F6E4',
+    burnt: '#2DD4BF', tip: '#5EEAD4', pale: '#CCFBF1', sh: '#000000',
+    disc: '#10282F', keyInk: '#113C3B', hexS: '#2DD4BF'
   },
   Olive: {
-    bgA: '#13070A', bgB: '#360916', bgDeep: '#0A0507', glow: '#6B0F2B',
-    ink: '#FBF3F5', sub: '#CFB0B8', esp: '#6B0F2B', gold: '#FECDD3',
-    burnt: '#FB7185', tip: '#FDA4AF', pale: '#FDE8EE', sh: '#000000',
-    disc: '#260E16', keyInk: '#2B0712', hexS: '#881337'
+    bgA: '#0B0907', bgB: '#222B16', bgDeep: '#0A0507', glow: '#84CC16',
+    ink: '#FBF3F5', sub: '#CED8B6', esp: '#365314', gold: '#D9F99D',
+    burnt: '#84CC16', tip: '#A3E635', pale: '#ECFCCB', sh: '#000000',
+    disc: '#1B2312', keyInk: '#283E0E', hexS: '#84CC16'
   },
   Volt: {
-    bgA: '#0E0508', bgB: '#2B0712', bgDeep: '#0A0507', glow: '#881337',
-    ink: '#FBF3F5', sub: '#CBB0B9', esp: '#881337', gold: '#FDA4AF',
-    burnt: '#FB7185', tip: '#FDA4AF', pale: '#FBF3F5', sh: '#000000',
-    disc: '#1E0F15', keyInk: '#2B0712', hexS: '#9F1239'
+    bgA: '#0B0B09', bgB: '#232614', bgDeep: '#0A0507', glow: '#C8F04A',
+    ink: '#FBF3F5', sub: '#D4DBB2', esp: '#2E3412', gold: '#E4F5A8',
+    burnt: '#C8F04A', tip: '#C8F04A', pale: '#F0F9CC', sh: '#000000',
+    disc: '#1E2112', keyInk: '#1E220C', hexS: '#C8F04A'
   },
   Sandstone: {
-    bgA: '#16070B', bgB: '#3D0918', bgDeep: '#0A0507', glow: '#7F1233',
-    ink: '#FBF3F5', sub: '#D8B4BD', esp: '#6B0F2B', gold: '#FECDD3',
-    burnt: '#FB7185', tip: '#FDA4AF', pale: '#FDE8EE', sh: '#000000',
-    disc: '#2A111A', keyInk: '#2B0712', hexS: '#881337'
+    bgA: '#0D0706', bgB: '#362011', bgDeep: '#0A0507', glow: '#F59E0B',
+    ink: '#FBF3F5', sub: '#E5CAAE', esp: '#78350F', gold: '#FDE68A',
+    burnt: '#F59E0B', tip: '#FBBF24', pale: '#FEF3C7', sh: '#000000',
+    disc: '#29190D', keyInk: '#4A2208', hexS: '#F59E0B'
   },
   Burgundy: {
-    bgA: '#14070B', bgB: '#3F0819', bgDeep: '#0A0507', glow: '#881337',
+    bgA: '#0E0508', bgB: '#4C0519', bgDeep: '#0A0507', glow: '#9F1239',
     ink: '#FBF3F5', sub: '#D4B2BC', esp: '#6B0F2B', gold: '#FDA4AF',
     burnt: '#FB7185', tip: '#FDA4AF', pale: '#FDE8EE', sh: '#000000',
     disc: '#2A111A', keyInk: '#2B0712', hexS: '#881337'
   },
   Coral: {
-    bgA: '#17070C', bgB: '#47091D', bgDeep: '#0A0507', glow: '#9F1239',
-    ink: '#FBF3F5', sub: '#DAB5C0', esp: '#881337', gold: '#FECDD3',
-    burnt: '#FB7185', tip: '#FDA4AF', pale: '#FDE8EE', sh: '#000000',
-    disc: '#2B0E18', keyInk: '#2B0712', hexS: '#9F1239'
+    bgA: '#0D0507', bgB: '#421218', bgDeep: '#0A0507', glow: '#FB7185',
+    ink: '#FBF3F5', sub: '#E4B8BE', esp: '#881337', gold: '#FECDD3',
+    burnt: '#FB7185', tip: '#FDA4AF', pale: '#FFE4E6', sh: '#000000',
+    disc: '#2E0F14', keyInk: '#4A1410', hexS: '#FB7185'
   },
   Rose: {
-    bgA: '#15070C', bgB: '#420A1E', bgDeep: '#0A0507', glow: '#881337',
-    ink: '#FBF3F5', sub: '#DCB7C2', esp: '#6B0F2B', gold: '#FECDD3',
-    burnt: '#FB7185', tip: '#FDA4AF', pale: '#FDE8EE', sh: '#000000',
-    disc: '#280E18', keyInk: '#2B0712', hexS: '#881337'
+    bgA: '#0C0509', bgB: '#3B0E22', bgDeep: '#0A0507', glow: '#EC4899',
+    ink: '#FBF3F5', sub: '#E2B8CA', esp: '#831843', gold: '#FBCFE8',
+    burnt: '#F472B6', tip: '#F9A8D4', pale: '#FCE7F3', sh: '#000000',
+    disc: '#2A0D1B', keyInk: '#4A1626', hexS: '#EC4899'
   },
   Ember: {
-    bgA: '#16060A', bgB: '#3B0816', bgDeep: '#0A0507', glow: '#78112D',
-    ink: '#FBF3F5', sub: '#D6B1BA', esp: '#6B0F2B', gold: '#FDA4AF',
-    burnt: '#FB7185', tip: '#FDA4AF', pale: '#FDE8EE', sh: '#000000',
-    disc: '#260C14', keyInk: '#2B0712', hexS: '#881337'
+    bgA: '#0D0605', bgB: '#3D160C', bgDeep: '#0A0507', glow: '#F97316',
+    ink: '#FBF3F5', sub: '#E5BEAE', esp: '#7C2D12', gold: '#FED7AA',
+    burnt: '#FB923C', tip: '#FDBA74', pale: '#FFEDD5', sh: '#000000',
+    disc: '#2A120A', keyInk: '#431607', hexS: '#F97316'
   },
   Lavender: {
-    bgA: '#12060B', bgB: '#34091B', bgDeep: '#0A0507', glow: '#6B0F2B',
-    ink: '#FBF3F5', sub: '#D2B0BD', esp: '#6B0F2B', gold: '#FECDD3',
-    burnt: '#FB7185', tip: '#FDA4AF', pale: '#FDE8EE', sh: '#000000',
-    disc: '#240C17', keyInk: '#2B0712', hexS: '#881337'
+    bgA: '#0A060E', bgB: '#261642', bgDeep: '#0A0507', glow: '#A78BFA',
+    ink: '#FBF3F5', sub: '#D1C4E9', esp: '#4C1D95', gold: '#DDD6FE',
+    burnt: '#A78BFA', tip: '#C4B5FD', pale: '#EDE9FE', sh: '#000000',
+    disc: '#1F1435', keyInk: '#2A1E52', hexS: '#A78BFA'
   },
   Navy: {
-    bgA: '#0C0508', bgB: '#260611', bgDeep: '#0A0507', glow: '#6B0F2B',
-    ink: '#FBF3F5', sub: '#CBB0B9', esp: '#6B0F2B', gold: '#FDA4AF',
-    burnt: '#FB7185', tip: '#FDA4AF', pale: '#FBF3F5', sh: '#000000',
-    disc: '#1E0B12', keyInk: '#2B0712', hexS: '#881337'
+    bgA: '#08070E', bgB: '#151F42', bgDeep: '#0A0507', glow: '#60A5FA',
+    ink: '#FBF3F5', sub: '#C2CEE8', esp: '#1E3A8A', gold: '#FDE047',
+    burnt: '#60A5FA', tip: '#93C5FD', pale: '#DBEAFE', sh: '#000000',
+    disc: '#121A36', keyInk: '#172554', hexS: '#60A5FA'
   },
   Panda: {
-    bgA: '#0E0609', bgB: '#2D0915', bgDeep: '#0A0507', glow: '#6B0F2B',
-    ink: '#FBF3F5', sub: '#D0B2BB', esp: '#6B0F2B', gold: '#FECDD3',
-    burnt: '#FB7185', tip: '#FDA4AF', pale: '#FBF3F5', sh: '#000000',
-    disc: '#1F0D14', keyInk: '#2B0712', hexS: '#881337'
+    bgA: '#0A0608', bgB: '#262126', bgDeep: '#0A0507', glow: '#CBD5E1',
+    ink: '#FBF3F5', sub: '#CBC6CD', esp: '#332C33', gold: '#F1F5F9',
+    burnt: '#E2E8F0', tip: '#CBD5E1', pale: '#F8FAFC', sh: '#000000',
+    disc: '#1F1B1F', keyInk: '#151515', hexS: '#CBD5E1'
   }
 };
 
@@ -322,7 +322,10 @@ export default function PerfumeHeroBanner({ products = [] }) {
   const [idx, setIdx] = useState(START_INDEX);
   const [preIntro, setPreIntro] = useState(true);
   const [noThemeTr, setNoThemeTr] = useState(true);
-  const [giantWords, setGiantWords] = useState(() => PERFUMES[START_INDEX].name.toUpperCase().split(' '));
+  const [giantState, setGiantState] = useState(() => ({
+    batch: 0,
+    words: PERFUMES[START_INDEX].name.toUpperCase().split(' ')
+  }));
   const [displayNum, setDisplayNum] = useState(PERFUMES[START_INDEX].num);
   const [displayName, setDisplayName] = useState(PERFUMES[START_INDEX].name);
   const [displaySub, setDisplaySub] = useState(`${PERFUMES[START_INDEX].concentration} · ${PERFUMES[START_INDEX].theme}`);
@@ -338,6 +341,7 @@ export default function PerfumeHeroBanner({ products = [] }) {
   const [flyer, setFlyer] = useState(null);
 
   const stageRef = useRef(null);
+  const colorWashRef = useRef(null);
   const giantRef = useRef(null);
   const shadowInnerRef = useRef(null);
   const bottleWrapRef = useRef(null);
@@ -530,8 +534,11 @@ export default function PerfumeHeroBanner({ products = [] }) {
         idxRef.current = clamped;
         setIdx(clamped);
         applyTheme(nextPerfume.theme, true);
-        setGiantWords(nextPerfume.name.toUpperCase().split(' '));
         updateGiantScale(nextPerfume.name);
+        setGiantState((prev) => ({
+          batch: prev.batch + 1,
+          words: nextPerfume.name.toUpperCase().split(' ')
+        }));
         setDisplayNum(nextPerfume.num);
         setDisplayName(nextPerfume.name);
         setDisplaySub(`${nextPerfume.concentration} · ${nextPerfume.theme}`);
@@ -547,6 +554,19 @@ export default function PerfumeHeroBanner({ products = [] }) {
       setIdx(clamped);
       applyTheme(nextPerfume.theme, false);
       syncSelectorPosition(clamped, true);
+
+      // Simple radial product-color bloom animation behind centerpiece
+      if (colorWashRef.current) {
+        const washAnim = colorWashRef.current.animate(
+          [
+            { opacity: 0.25, transform: 'scale(0.84)' },
+            { opacity: 1, transform: 'scale(1.06)', offset: 0.45 },
+            { opacity: 0.88, transform: 'scale(1)' }
+          ],
+          { duration: 640, easing: 'cubic-bezier(.22, 1, .36, 1)' }
+        );
+        washAnim.onfinish = () => washAnim.cancel();
+      }
 
       // Bottle layers: crisp out (220ms), in (440ms delayed 140ms)
       const prevLayer = bottleLayerRefs.current[prevIdx];
@@ -608,38 +628,51 @@ export default function PerfumeHeroBanner({ products = [] }) {
       slideMaskText(nameRef.current, setDisplayName, nextPerfume.name);
       slideMaskText(subRef.current, setDisplaySub, `${nextPerfume.concentration} · ${nextPerfume.theme}`);
 
-      // Giant split letters down -> rebuild -> rise up
+      // Giant split letters: keep old nodes intact while exiting, then mount new batch and animate before paint
       const giant = giantRef.current;
       if (giant) {
         const oldChars = Array.from(giant.querySelectorAll('.ph-ch'));
-        const maxOutWait = Math.min(240, Math.max(0, oldChars.length - 1) * 10 + 170);
-        oldChars.forEach((ch, k) => {
-          ch.animate(
-            [{ transform: 'translateY(0%)' }, { transform: 'translateY(105%)' }],
-            { duration: 170, delay: Math.min(80, k * 10), easing: 'cubic-bezier(.5, 0, .75, 0)', fill: 'forwards' }
+        const outAnims = oldChars.map((ch, k) => {
+          ch.getAnimations().forEach((a) => a.cancel());
+          return ch.animate(
+            [
+              { transform: 'translateY(0%)', opacity: 1 },
+              { transform: 'translateY(105%)', opacity: 0 }
+            ],
+            { duration: 190, delay: Math.min(70, k * 9), easing: 'cubic-bezier(.5, 0, .75, 0)', fill: 'forwards' }
           );
         });
 
-        setTimeout(() => {
+        Promise.allSettled(outAnims.map((a) => a.finished)).then(() => {
           if (tokenRef.current !== myToken) return;
           updateGiantScale(nextPerfume.name);
-          setGiantWords(nextPerfume.name.toUpperCase().split(' '));
-          requestAnimationFrame(() => {
-            if (tokenRef.current !== myToken || !giantRef.current) return;
-            const newChars = Array.from(giantRef.current.querySelectorAll('.ph-ch'));
-            newChars.forEach((ch, k) => {
-              const anim = ch.animate(
-                [{ transform: 'translateY(105%)' }, { transform: 'translateY(0%)' }],
-                { duration: 480, delay: Math.min(180, k * 20), easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'both' }
-              );
-              anim.onfinish = () => anim.cancel();
-            });
+          setGiantState({
+            batch: myToken,
+            words: nextPerfume.name.toUpperCase().split(' ')
           });
-        }, maxOutWait);
+        });
       }
     },
     [applyTheme, slideMaskText, stopAutoplay, syncSelectorPosition, updateGiantScale]
   );
+
+  // Animate newly mounted giant background letters before browser paints (zero flicker/snap)
+  useLayoutEffect(() => {
+    if (giantState.batch === 0 || reducedMotionRef.current || !giantRef.current) return;
+    const chars = Array.from(giantRef.current.querySelectorAll('.ph-ch'));
+    const anims = chars.map((ch, k) => {
+      const a = ch.animate(
+        [
+          { transform: 'translateY(105%)', opacity: 0 },
+          { transform: 'translateY(0%)', opacity: 1 }
+        ],
+        { duration: 460, delay: Math.min(160, k * 20), easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'both' }
+      );
+      a.onfinish = () => a.cancel();
+      return a;
+    });
+    return () => anims.forEach((a) => a.cancel());
+  }, [giantState.batch]);
 
   // Sync shipping bar count-up animation whenever CartContext.subtotal changes
   useEffect(() => {
@@ -1219,19 +1252,21 @@ export default function PerfumeHeroBanner({ products = [] }) {
         </div>
       </div>
 
+      <div ref={colorWashRef} className="ph-colorWash" aria-hidden="true" />
+
       {/* 3, 4, 5. Center hero slot (Giant Name + Shadow + Perfume Bottle) */}
       <div className="ph-heroSlot">
         <div ref={giantRef} className="ph-giant ph-c ph-px" data-d="14" aria-hidden="true">
-          {giantWords.map((word, wi) => (
-            <span key={`${idx}-${word}-${wi}`} className="contents">
+          {giantState.words.map((word, wi) => (
+            <span key={`${giantState.batch}-${word}-${wi}`} className="contents">
               <span className="ph-w">
                 {Array.from(word).map((ch, ci) => (
-                  <span key={`${idx}-${ch}-${ci}`} className="ph-ch">
+                  <span key={`${giantState.batch}-${ch}-${ci}`} className="ph-ch">
                     {ch}
                   </span>
                 ))}
               </span>
-              {wi < giantWords.length - 1 && <span className="ph-giantSpacer" />}
+              {wi < giantState.words.length - 1 && <span className="ph-giantSpacer" />}
             </span>
           ))}
         </div>

@@ -2,20 +2,33 @@ import { Link } from 'react-router-dom';
 
 export default function Logo({ compact = false, light = false }) {
   return (
-    <Link to="/" className="flex shrink-0 items-center gap-1.5 sm:gap-2.5" aria-label="Zaybor Perfume home">
-      <img
-        src="/images/zaybor_logo.jpg"
-        alt="Zaybor Perfume"
-        referrerPolicy="no-referrer"
-        className="h-8 w-8 shrink-0 rounded-lg border border-ink/15 object-cover shadow-sm sm:h-10 sm:w-10"
-      />
+    <Link
+      to="/"
+      className="group relative flex shrink-0 items-center gap-2 sm:gap-2.5"
+      aria-label="Zaybor Perfume home"
+    >
+      <span className="relative shrink-0 overflow-hidden rounded-md border border-white/25 shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 group-hover:border-white/70 group-hover:shadow-[0_0_16px_rgba(253,164,175,0.35)]">
+        <img
+          src="/images/zaybor_logo.jpg"
+          alt="Zaybor Perfume"
+          referrerPolicy="no-referrer"
+          className="block h-[26px] w-[26px] object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 sm:h-8 sm:w-8"
+        />
+      </span>
       {!compact && (
         <span
-          className={`whitespace-nowrap font-display text-[15px] font-semibold leading-none tracking-wide sm:text-xl ${
+          className={`relative whitespace-nowrap font-display text-[16px] font-semibold leading-none tracking-[-0.02em] transition-colors duration-300 sm:text-xl ${
             light ? 'text-white' : 'text-ink'
           }`}
         >
-          Zaybor<span className="text-leaf"> Perfume</span>
+          Zaybor
+          <span className="text-leaf transition-colors duration-300 group-hover:text-rose-300">
+            {' '}Perfume
+          </span>
+          <span
+            aria-hidden="true"
+            className="absolute -bottom-1 left-0 h-px w-full origin-left scale-x-0 bg-gradient-to-r from-white/80 via-rose-300/80 to-transparent transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
+          />
         </span>
       )}
     </Link>

@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { Search, ShoppingBag, User, Menu, X, LayoutDashboard, Package, LogOut, Truck } from 'lucide-react';
 import Logo from './Logo';
-import AnnouncementBar from './AnnouncementBar';
 import api from '@/api/client';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
@@ -17,7 +16,20 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [mobileSearch, setMobileSearch] = useState(false);
+  const [desktopSearch, setDesktopSearch] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [hoverIdx, setHoverIdx] = useState(null);
+  const [bagPop, setBagPop] = useState(false);
+  const [capsule, setCapsule] = useState({ x: 0, w: 0, visible: false });
+
+  const headerRef = useRef(null);
+  const hdrRectRef = useRef(null);
+  const navRef = useRef(null);
+  const navLinkRefs = useRef([]);
   const mobileInputRef = useRef(null);
+  const desktopInputRef = useRef(null);
+  const prevCountRef = useRef(count);
+
   const location = useLocation();
   const activeCategory = params.get('category');
 
@@ -26,182 +38,446 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
-    if (mobileSearch) mobileInputRef.current?.focus();
+    if (mobileSearch) {
+      const t = setTimeout(() => mobileInputRef.current?.focus(), 140);
+      return () => clearTimeout(t);
+    }
   }, [mobileSearch]);
 
-  useEffect(() => { document.body.style.overflow = open ? 'hidden' : ''; }, [open]);
+  useEffect(() => {
+    if (desktopSearch) {
+      const t = setTimeout(() => desktopInputRef.current?.focus(), 160);
+      return () => clearTimeout(t);
+    }
+  }, [desktopSearch]);
+
+  useEffect(() => {
+    document.body.style.overflow = open ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [open]);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (count > prevCountRef.current) {
+      setBagPop(true);
+      const t = setTimeout(() => setBagPop(false), 520);
+      prevCountRef.current = count;
+      return () => clearTimeout(t);
+    }
+    prevCountRef.current = count;
+  }, [count]);
+
+  const navItems = useMemo(() => {
+    const base = [
+      { key: 'home', label: 'Home', to: '/' },
+      { key: 'shop', label: 'Shop', to: '/shop' }
+    ];
+    const cats = categories.slice(0, 3).map((c) => ({
+      key: `cat-${c._id}`,
+      label: c.name,
+      to: `/shop?category=${c.slug}`,
+      slug: c.slug
+    }));
+    return [...base, ...cats];
+  }, [categories]);
+
+  const activeNavIdx = useMemo(() => {
+    if (location.pathname === '/') return 0;
+    if (location.pathname === '/shop') {
+      if (!activeCategory) return 1;
+      const idx = navItems.findIndex((item) => item.slug === activeCategory);
+      return idx !== -1 ? idx : 1;
+    }
+    return -1;
+  }, [location.pathname, activeCategory, navItems]);
+
+  const targetNavIdx = hoverIdx !== null ? hoverIdx : activeNavIdx;
+
+  const syncCapsule = useCallback(() => {
+    if (targetNavIdx < 0) {
+      setCapsule((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+    const el = navLinkRefs.current[targetNavIdx];
+    if (!el) return;
+    const x = el.offsetLeft;
+    const w = el.offsetWidth;
+    setCapsule((prev) =>
+      prev.x === x && prev.w === w && prev.visible ? prev : { x, w, visible: true }
+    );
+  }, [targetNavIdx]);
+
+  useLayoutEffect(() => {
+    syncCapsule();
+  }, [syncCapsule, navItems.length]);
+
+  useEffect(() => {
+    const onResize = () => {
+      hdrRectRef.current = null;
+      syncCapsule();
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, [syncCapsule]);
+
+  const onHeaderPointerEnter = () => {
+    if (headerRef.current) {
+      hdrRectRef.current = headerRef.current.getBoundingClientRect();
+    }
+  };
+
+  const onHeaderPointerMove = (e) => {
+    const el = headerRef.current;
+    if (!el) return;
+    if (!hdrRectRef.current) {
+      hdrRectRef.current = el.getBoundingClientRect();
+    }
+    const rect = hdrRectRef.current;
+    if (!rect || rect.width <= 0 || rect.height <= 0) return;
+    const px = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const py = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+    el.style.setProperty('--hdr-x', `${px.toFixed(1)}%`);
+    el.style.setProperty('--hdr-y', `${py.toFixed(1)}%`);
+  };
 
   const submit = (e) => {
     e.preventDefault();
     navigate(`/shop?q=${encodeURIComponent(q.trim())}`);
     setOpen(false);
     setMobileSearch(false);
+    setDesktopSearch(false);
   };
-
-  const linkCls = ({ isActive }) =>
-    `whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition-colors ${
-      isActive ? 'bg-sprout text-leaf-700 font-medium' : 'text-muted hover:text-ink'
-    }`;
 
   return (
     <>
-    <header className="sticky top-0 z-40 border-b border-ink/8 glass">
-      <AnnouncementBar />
-      <div className="wrap flex h-[64px] items-center gap-2 sm:h-[72px] sm:gap-4">
-        <button
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-ink/12 sm:h-10 sm:w-10 lg:hidden"
-          onClick={() => setOpen(true)}
-          aria-label="Open menu"
-        >
-          <Menu size={18} />
-        </button>
+      <header
+        ref={headerRef}
+        onPointerEnter={onHeaderPointerEnter}
+        onPointerMove={onHeaderPointerMove}
+        style={{
+          fontFamily: "'Manrope', system-ui, sans-serif",
+          textShadow: '0 1px 6px rgb(0 0 0 / 0.18)'
+        }}
+        className={`hdr-enter sticky top-0 z-40 w-full transition-[background-color,backdrop-filter,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          scrolled
+            ? 'bg-[#0a0507]/85 shadow-[0_12px_36px_rgba(0,0,0,0.42)] backdrop-blur-xl'
+            : 'bg-[#0a0507]/55 backdrop-blur-md'
+        }`}
+      >
+        {/* Cursor-tracking glass specular wash */}
+        <div className="hdr-ambient pointer-events-none absolute inset-0" aria-hidden="true" />
 
-        <Logo />
+        {/* Animated prismatic hairline border along bottom edge */}
+        <div
+          className="hdr-rim pointer-events-none absolute inset-x-0 bottom-0 h-px opacity-55"
+          aria-hidden="true"
+        />
 
-        <button
-          type="button"
-          onClick={() => setMobileSearch((s) => !s)}
-          aria-label={mobileSearch ? 'Close search' : 'Search fragrances'}
-          aria-expanded={mobileSearch}
-          className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border transition-colors md:hidden ${
-            mobileSearch ? 'border-leaf bg-sprout text-leaf-700' : 'border-ink/12 text-ink hover:border-leaf'
-          }`}
-        >
-          {mobileSearch ? <X size={16} /> : <Search size={16} />}
-        </button>
+        <div className="relative mx-auto grid h-[60px] w-full max-w-[1680px] grid-cols-[auto_1fr_auto] items-center px-[18px] md:h-[68px] md:px-6 lg:h-[78px] lg:px-10">
+          {/* Left Zone: Drawer button + Animated Logo + Mobile Search Icon */}
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/25 text-white/90 transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] active:scale-95 lg:hidden"
+              onClick={() => setOpen(true)}
+              aria-label="Open menu"
+            >
+              <Menu size={16} />
+            </button>
 
-        <form onSubmit={submit} className="ml-2 hidden flex-1 md:block">
-          <div className="relative max-w-lg">
-            <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search oud, damask rose, amber, discovery set…"
-              className="field pl-10"
-              aria-label="Search products"
-            />
+            <Logo light />
+
+            <button
+              type="button"
+              onClick={() => setMobileSearch((s) => !s)}
+              aria-label={mobileSearch ? 'Close search' : 'Search fragrances'}
+              aria-expanded={mobileSearch}
+              className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 md:hidden ${
+                mobileSearch
+                  ? 'border-white bg-white text-[#0b1a26]'
+                  : 'border-white/25 text-white/90 hover:border-white hover:bg-white hover:text-[#0b1a26]'
+              }`}
+            >
+              {mobileSearch ? <X size={15} /> : <Search size={15} />}
+            </button>
           </div>
-        </form>
 
-        <nav className="ml-auto hidden items-center gap-1 lg:flex">
-  <NavLink to="/" className={linkCls} end>Home</NavLink>
-  <Link to="/shop" className={linkCls({ isActive: location.pathname === '/shop' && !activeCategory })}>
-    Shop
-  </Link>
-  {categories.slice(0, 3).map((c) => (
-    <Link key={c._id} to={`/shop?category=${c.slug}`} className={linkCls({ isActive: activeCategory === c.slug })}>
-      {c.name}
-    </Link>
-  ))}
-</nav>
+          {/* Middle Zone: Sliding Frosted Glass Pill Navigation */}
+          <div className="flex min-w-0 items-center pl-4 md:pl-[34px] lg:pl-[clamp(40px,4vw,64px)]">
+            <span className="hidden whitespace-nowrap text-[14px] leading-[1.2] tracking-[-0.04em] text-white/80 md:inline-block lg:hidden">
+              Artisanal Extraits &amp; Aged Oud
+            </span>
 
-        <div className="ml-auto flex items-center gap-1.5 sm:gap-2 lg:ml-2">
-                   <Link to="/cart" className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full border border-ink/12 hover:border-leaf sm:h-10 sm:w-10" aria-label={`Cart, ${count} items`}>
-            <ShoppingBag size={17} />
-            {count > 0 && (
-              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-leaf px-1 text-[11px] font-semibold text-white">
-                {count}
-              </span>
-            )}
-          </Link>
+            <nav
+              ref={navRef}
+              aria-label="Primary navigation"
+              onPointerLeave={() => setHoverIdx(null)}
+              className="relative hidden items-center rounded-full border border-white/[0.14] bg-white/[0.04] p-1 backdrop-blur-sm lg:flex"
+            >
+              {/* LTX-inspired gliding frosted glass capsule */}
+              <div
+                aria-hidden="true"
+                style={{
+                  width: `${capsule.w}px`,
+                  transform: `translate3d(${capsule.x}px, -50%, 0)`,
+                  opacity: capsule.visible ? 1 : 0
+                }}
+                className="hdr-nav-capsule pointer-events-none absolute left-0 top-1/2 h-[34px] rounded-full"
+              />
 
-          {user ? (
-            <div className="relative">
-              <button
-                onClick={() => setMenu((m) => !m)}
-                onBlur={() => setTimeout(() => setMenu(false), 150)}
-                className="flex h-9 items-center gap-2 rounded-full border border-ink/12 pl-1.5 pr-2.5 hover:border-leaf sm:h-10 sm:pr-3"
-              >
-                <span className="grid h-7 w-7 place-items-center rounded-full bg-leaf text-xs font-semibold text-white">
-                  {user.name.charAt(0).toUpperCase()}
-                </span>
-                <span className="hidden text-sm sm:inline">{user.name.split(' ')[0]}</span>
-              </button>
-              {menu && (
-                               <div className="card absolute right-0 z-50 mt-2 w-52 overflow-hidden p-1.5">
-                  {isAdmin && (
-                    <Link to="/admin" className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-sprout">
-                      <LayoutDashboard size={16} /> Admin dashboard
-                    </Link>
-                  )}
-                  <Link to="/orders" className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-sprout">
-                    <Package size={16} /> My orders
-                  </Link>
-                  <Link to="/account" className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-sprout">
-                    <User size={16} /> Account
-                  </Link>
-                  <button
-                    onClick={() => { logout(); navigate('/'); }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-clay hover:bg-clay/8"
+              {navItems.map((item, idx) => {
+                const isActive = idx === activeNavIdx;
+                const isTarget = idx === targetNavIdx;
+                return (
+                  <Link
+                    key={item.key}
+                    ref={(el) => {
+                      navLinkRefs.current[idx] = el;
+                    }}
+                    to={item.to}
+                    onPointerEnter={() => setHoverIdx(idx)}
+                    onFocus={() => setHoverIdx(idx)}
+                    onBlur={() => setHoverIdx(null)}
+                    className={`relative z-10 whitespace-nowrap shrink-0 rounded-full px-4 py-1.5 text-[15px] xl:text-[16px] leading-[1.2] tracking-[-0.04em] transition-colors duration-300 ${
+                      isTarget || isActive
+                        ? 'text-white font-medium'
+                        : 'text-white/70 hover:text-white'
+                    }`}
                   >
-                    <LogOut size={16} /> Sign out
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : (
-                        <Link to="/login" className="btn-dark h-9 shrink-0 whitespace-nowrap px-3 text-xs sm:h-10 sm:px-4 sm:text-sm">Sign in</Link>
-          )}
-        </div>
-      </div>
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
 
-      {mobileSearch && (
-        <div className="wrap relative z-0 pb-3 md:hidden">
-          <form onSubmit={submit} className="relative flex items-center gap-2">
-            <div className="relative flex-1">
-              <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+          {/* Right Zone: Morphing Search + Animated Bag + LTX Shimmer Pill CTA */}
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            {/* Desktop morphing frosted search */}
+            <form
+              onSubmit={submit}
+              className={`relative hidden items-center overflow-hidden rounded-full border backdrop-blur-md transition-[width,background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:flex ${
+                desktopSearch
+                  ? 'h-[36px] w-56 border-white/45 bg-white/[0.1] shadow-[0_8px_24px_rgba(0,0,0,0.28)] lg:h-[38px] lg:w-64'
+                  : 'h-[36px] w-[36px] border-white/35 bg-transparent hover:border-white hover:bg-white hover:text-[#0b1a26] lg:h-[38px] lg:w-[38px]'
+              }`}
+            >
+              <button
+                type={desktopSearch ? 'submit' : 'button'}
+                onClick={() => {
+                  if (!desktopSearch) setDesktopSearch(true);
+                }}
+                aria-label="Search fragrances"
+                className={`grid h-full w-[36px] shrink-0 place-items-center transition-colors duration-200 lg:w-[38px] ${
+                  desktopSearch ? 'text-white/75 hover:text-white' : 'text-current'
+                }`}
+              >
+                <Search size={15} />
+              </button>
+
               <input
-                ref={mobileInputRef}
+                ref={desktopInputRef}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                onKeyDown={(e) => e.key === 'Escape' && setMobileSearch(false)}
-                placeholder="Search oud, rose, amber…"
-                className="field pl-10"
-                aria-label="Search products"
+                onKeyDown={(e) => e.key === 'Escape' && setDesktopSearch(false)}
+                placeholder="Search oud, rose…"
+                aria-label="Search fragrances input"
+                tabIndex={desktopSearch ? 0 : -1}
+                className={`h-full min-w-0 flex-1 bg-transparent pr-8 text-[14px] tracking-[-0.02em] text-white placeholder:text-white/55 focus:outline-none transition-opacity duration-200 ${
+                  desktopSearch ? 'opacity-100' : 'pointer-events-none opacity-0'
+                }`}
               />
-            </div>
-            <button
-              type="submit"
-              className="btn-primary h-10 shrink-0 px-4 text-xs"
+
+              {desktopSearch && (
+                <button
+                  type="button"
+                  onClick={() => setDesktopSearch(false)}
+                  aria-label="Close search"
+                  className="absolute right-2.5 text-white/65 transition-colors hover:text-white"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </form>
+
+            {/* Shopping bag with animated add pop */}
+            <Link
+              to="/cart"
+              className={`relative grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full border border-white/35 bg-transparent text-white transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] hover:[text-shadow:none] active:scale-95 md:h-[36px] md:w-[36px] lg:h-[38px] lg:w-[38px] ${
+                bagPop ? 'hdr-bag-pop' : ''
+              }`}
+              aria-label={`Cart, ${count} items`}
             >
-              Go
-            </button>
-          </form>
+              <ShoppingBag size={15} />
+              {count > 0 && (
+                <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-leaf px-1 text-[10px] font-semibold text-white ring-1 ring-white/40 transition-transform duration-300 sm:h-5 sm:min-w-5 sm:text-[11px]">
+                  {count}
+                </span>
+              )}
+            </Link>
+
+            {/* Primary CTA / Account trigger — LTX pill outline with diagonal sheen & white invert */}
+            {user ? (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setMenu((m) => !m)}
+                  onBlur={() => setTimeout(() => setMenu(false), 150)}
+                  className="hdr-cta relative flex h-[34px] items-center gap-2 rounded-full border border-white/75 bg-transparent pl-1.5 pr-3 text-[13px] tracking-[-0.04em] text-white transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] after:absolute after:-inset-x-2.5 after:-inset-y-1.5 hover:border-white hover:bg-white hover:text-[#0b1a26] hover:[text-shadow:none] active:scale-95 md:h-[36px] md:text-[14px] md:after:hidden lg:h-[38px] lg:pr-4 lg:text-[16px]"
+                >
+                  <span className="grid h-6 w-6 place-items-center rounded-full bg-leaf text-[11px] font-semibold text-white">
+                    {user.name.charAt(0).toUpperCase()}
+                  </span>
+                  <span className="hidden sm:inline">{user.name.split(' ')[0]}</span>
+                </button>
+                {menu && (
+                  <div className="card absolute right-0 z-50 mt-2 w-52 overflow-hidden p-1.5 [text-shadow:none]">
+                    {isAdmin && (
+                      <Link
+                        to="/admin"
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-sprout"
+                      >
+                        <LayoutDashboard size={16} /> Admin dashboard
+                      </Link>
+                    )}
+                    <Link
+                      to="/orders"
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-sprout"
+                    >
+                      <Package size={16} /> My orders
+                    </Link>
+                    <Link
+                      to="/account"
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-sprout"
+                    >
+                      <User size={16} /> Account
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        logout();
+                        navigate('/');
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-clay hover:bg-clay/8"
+                    >
+                      <LogOut size={16} /> Sign out
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link
+                to="/login"
+                className="hdr-cta relative inline-flex h-[34px] min-w-[84px] shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-white/75 bg-transparent px-4 text-[13px] font-normal leading-[1.2] tracking-[-0.04em] text-white transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] after:absolute after:-inset-x-2.5 after:-inset-y-1.5 hover:border-white hover:bg-white hover:text-[#0b1a26] hover:[text-shadow:none] focus-visible:border-white focus-visible:bg-white focus-visible:text-[#0b1a26] active:scale-95 md:h-[36px] md:min-w-[116px] md:text-[14px] md:after:hidden lg:h-[38px] lg:min-w-[144px] lg:text-[17px]"
+              >
+                Sign in
+              </Link>
+            )}
+          </div>
         </div>
-      )}
 
-    </header>
+        {/* Smooth slide-open mobile search drawer */}
+        <div
+          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:hidden ${
+            mobileSearch ? 'grid-rows-[1fr] opacity-100' : 'pointer-events-none grid-rows-[0fr] opacity-0'
+          }`}
+        >
+          <div className="overflow-hidden">
+            <div className="border-t border-white/10 px-[18px] pb-3 pt-2.5">
+              <form onSubmit={submit} className="relative flex items-center gap-2">
+                <div className="relative flex-1">
+                  <Search
+                    size={15}
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-white/60"
+                  />
+                  <input
+                    ref={mobileInputRef}
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Escape' && setMobileSearch(false)}
+                    placeholder="Search oud, rose, amber…"
+                    tabIndex={mobileSearch ? 0 : -1}
+                    className="h-9 w-full rounded-full border border-white/25 bg-white/[0.08] pl-9 pr-4 text-sm text-white placeholder:text-white/55 focus:border-white focus:outline-none"
+                    aria-label="Search products"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  tabIndex={mobileSearch ? 0 : -1}
+                  className="h-9 shrink-0 rounded-full border border-white/75 px-4 text-xs font-medium text-white transition-colors hover:bg-white hover:text-[#0b1a26]"
+                >
+                  Go
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </header>
 
+      {/* Mobile slide-out navigation drawer with staggered items */}
       <div className={`fixed inset-0 z-[100] lg:hidden ${open ? '' : 'pointer-events-none'}`}>
         <div
-          className={`absolute inset-0 bg-black/70 transition-opacity ${open ? 'opacity-100' : 'opacity-0'}`}
+          className={`absolute inset-0 bg-black/70 backdrop-blur-[2px] transition-opacity duration-300 ${
+            open ? 'opacity-100' : 'opacity-0'
+          }`}
           onClick={() => setOpen(false)}
         />
         <aside
-          className={`absolute left-0 top-0 h-full w-[82%] max-w-xs overflow-y-auto border-r border-ink/10 bg-surface p-5 shadow-xl transition-transform duration-300 ${open ? 'translate-x-0' : '-translate-x-full'}`}
+          className={`absolute left-0 top-0 h-full w-[82%] max-w-xs overflow-y-auto border-r border-white/10 bg-[#0d0609]/95 p-5 shadow-2xl backdrop-blur-xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            open ? 'translate-x-0' : '-translate-x-full'
+          }`}
         >
           <div className="flex items-center justify-between">
-            <Logo />
-            <button onClick={() => setOpen(false)} className="grid h-9 w-9 place-items-center rounded-full border border-ink/12" aria-label="Close menu">
+            <Logo light />
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="grid h-9 w-9 place-items-center rounded-full border border-white/25 text-white transition-colors hover:bg-white hover:text-[#0b1a26]"
+              aria-label="Close menu"
+            >
               <X size={18} />
             </button>
           </div>
 
           <nav className="mt-6 flex flex-col gap-1">
-            <Link to="/" onClick={() => setOpen(false)} className="rounded-lg px-3 py-2.5 text-sm hover:bg-sprout">Home</Link>
-            <Link to="/shop" onClick={() => setOpen(false)} className="rounded-lg px-3 py-2.5 text-sm hover:bg-sprout">Shop everything</Link>
-            <p className="px-3 pb-1 pt-4 text-xs font-medium text-muted">Categories</p>
-            {categories.map((c) => (
-              <Link key={c._id} to={`/shop?category=${c.slug}`} onClick={() => setOpen(false)} className="rounded-lg px-3 py-2.5 text-sm hover:bg-sprout">
-                {c.name}
+            {[
+              { label: 'Home', to: '/' },
+              { label: 'Shop everything', to: '/shop' },
+              ...categories.map((c) => ({ label: c.name, to: `/shop?category=${c.slug}` }))
+            ].map((item, idx) => (
+              <Link
+                key={item.to + item.label}
+                to={item.to}
+                onClick={() => setOpen(false)}
+                style={{ transitionDelay: open ? `${50 + idx * 35}ms` : '0ms' }}
+                className={`rounded-lg px-3 py-2.5 text-sm transition-[opacity,transform,background-color] duration-300 hover:bg-white/10 ${
+                  open ? 'translate-x-0 opacity-100' : '-translate-x-3 opacity-0'
+                }`}
+              >
+                {item.label}
               </Link>
             ))}
-            <div className="mt-4 border-t border-ink/8 pt-4">
-              <Link to="/orders" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm hover:bg-sprout">
+
+            <div className="mt-4 border-t border-white/10 pt-4">
+              <Link
+                to="/orders"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm hover:bg-white/10"
+              >
                 <Truck size={16} /> Track my orders
               </Link>
               {isAdmin && (
-                <Link to="/admin" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm hover:bg-sprout">
+                <Link
+                  to="/admin"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm hover:bg-white/10"
+                >
                   <LayoutDashboard size={16} /> Admin dashboard
                 </Link>
               )}

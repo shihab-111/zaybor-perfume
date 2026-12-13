@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Truck, ShieldCheck, RefreshCw } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import api from '@/api/client';
 import ProductCard from '@/components/ProductCard';
 import PerfumeHeroBanner from '@/components/PerfumeHeroBanner';
 import PerfumeRingPortfolio from '@/components/PerfumeRingPortfolio';
 import PerfumeVideoSection from '@/components/PerfumeVideoSection';
+import BrandEssenceSection from '@/components/BrandEssenceSection';
 import { imgSrc } from '@/lib/format';
 
 export default function Home() {
@@ -34,22 +35,8 @@ export default function Home() {
       {/* ---------- Animated 12-Colourway Perfume Hero Banner ---------- */}
       <PerfumeHeroBanner products={allProducts} />
 
-      {/* ---------- Promises (hidden on mobile view) ---------- */}
-      <section className="wrap mt-12 relative z-10 hidden gap-4 md:grid md:grid-cols-3">
-        {[
-          { icon: ShieldCheck, title: '28–35% Extrait oils', body: 'Macerated in small batches for 12-hour skin longevity.' },
-          { icon: Truck, title: 'Next-day delivery', body: 'Order by 9pm, arrives tomorrow inside Dhaka.' },
-          { icon: RefreshCw, title: 'Sample-first returns', body: 'Test the 2 ml vial first. Unopened flacons return in 7 days.' }
-        ].map(({ icon: Icon, title, body }) => (
-          <div key={title} className="card flex items-start gap-4 p-6">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sprout text-leaf-700"><Icon size={19} /></span>
-            <div>
-              <p className="font-medium">{title}</p>
-              <p className="mt-1 text-sm text-muted">{body}</p>
-            </div>
-          </div>
-        ))}
-      </section>
+      {/* ---------- Premium House Narrative & Animated Floral Bloom ---------- */}
+      <BrandEssenceSection />
 
       {loading && categories.length === 0 ? (
         <section className="wrap mt-14 animate-pulse md:mt-24">

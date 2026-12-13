@@ -23,7 +23,7 @@
 @property --ph-hexS { syntax: '<color>'; inherits: true; initial-value: #881337; }
 
 .ph-stage {
-  --stage-h: clamp(580px, calc(100svh - 104px), 940px);
+  --stage-h: clamp(580px, calc(100svh - 78px), 940px);
   --u: min(calc(100vw / 1440), calc(var(--stage-h) / 900));
   --gk: 1;
   --sw: calc(430 * var(--u));
@@ -40,17 +40,17 @@
 
   background:
     radial-gradient(60% 38% at 50% 0%, color-mix(in srgb, var(--ph-bgDeep) 28%, transparent), color-mix(in srgb, var(--ph-bgDeep) 0%, transparent) 70%),
-    radial-gradient(75% 22% at 50% 60%, color-mix(in srgb, var(--ph-glow) 55%, transparent), color-mix(in srgb, var(--ph-glow) 0%, transparent) 75%),
+    radial-gradient(75% 22% at 50% 60%, color-mix(in srgb, var(--ph-glow) 52%, transparent), color-mix(in srgb, var(--ph-glow) 0%, transparent) 75%),
     linear-gradient(
       180deg,
-      var(--ph-bgA) 0%,
-      color-mix(in oklab, var(--ph-bgA) 88%, var(--ph-bgB)) 22%,
-      color-mix(in oklab, var(--ph-bgA) 60%, var(--ph-bgB)) 40%,
-      color-mix(in oklab, var(--ph-bgA) 18%, var(--ph-bgB)) 52%,
-      var(--ph-bgB) 58%,
-      color-mix(in oklab, var(--ph-bgA) 35%, var(--ph-bgB)) 68%,
-      color-mix(in oklab, var(--ph-bgA) 75%, var(--ph-bgB)) 82%,
-      color-mix(in oklab, var(--ph-bgA) 92%, var(--ph-bgDeep)) 100%
+      color-mix(in srgb, var(--ph-bgA) 68%, transparent) 0%,
+      color-mix(in srgb, color-mix(in oklab, var(--ph-bgA) 88%, var(--ph-bgB)) 64%, transparent) 22%,
+      color-mix(in srgb, color-mix(in oklab, var(--ph-bgA) 60%, var(--ph-bgB)) 62%, transparent) 40%,
+      color-mix(in srgb, color-mix(in oklab, var(--ph-bgA) 18%, var(--ph-bgB)) 68%, transparent) 52%,
+      color-mix(in srgb, var(--ph-bgB) 72%, transparent) 58%,
+      color-mix(in srgb, color-mix(in oklab, var(--ph-bgA) 35%, var(--ph-bgB)) 66%, transparent) 68%,
+      color-mix(in srgb, color-mix(in oklab, var(--ph-bgA) 75%, var(--ph-bgB)) 68%, transparent) 82%,
+      color-mix(in srgb, color-mix(in oklab, var(--ph-bgA) 92%, var(--ph-bgDeep)) 76%, transparent) 100%
     );
 
   transition:
@@ -113,6 +113,22 @@
 .ph-heroSlot,
 .ph-actionsRow {
   display: contents;
+}
+
+/* Simple product-color aura wash behind bottle */
+.ph-colorWash {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    54% 46% at 50% 48%,
+    color-mix(in srgb, var(--ph-glow) 34%, transparent) 0%,
+    color-mix(in srgb, var(--ph-bgB) 18%, transparent) 48%,
+    transparent 76%
+  );
+  transform-origin: 50% 48%;
+  will-change: transform, opacity;
 }
 
 /* Parallax wrapper */
@@ -319,13 +335,13 @@
   font-weight: 900;
   letter-spacing: -0.05em;
   line-height: 1;
-  color: #ffffff;
+  color: color-mix(in srgb, #ffffff 82%, var(--ph-pale));
   white-space: nowrap;
   display: flex;
   align-items: center;
   z-index: 1;
   pointer-events: none;
-  text-shadow: 0 calc(10 * var(--u)) calc(42 * var(--u)) color-mix(in srgb, var(--ph-sh) 22%, transparent);
+  text-shadow: 0 calc(10 * var(--u)) calc(42 * var(--u)) color-mix(in srgb, var(--ph-glow) 28%, rgba(0, 0, 0, 0.55));
 }
 .ph-giantSpacer {
   display: inline-block;
@@ -340,7 +356,7 @@
 }
 .ph-ch {
   display: inline-block;
-  will-change: transform;
+  will-change: transform, opacity;
 }
 
 /* 4. Shadow under centerpiece */

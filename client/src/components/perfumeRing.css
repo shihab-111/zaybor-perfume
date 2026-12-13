@@ -15,7 +15,7 @@
 }
 
 .pr-section {
-  --pr-page: #140A0E;
+  --pr-page: rgba(20, 10, 14, 0.72);
   --pr-ink: #FBF3F5;
   --pr-muted: #B3929C;
   --pr-dot: #6B0F2B;
