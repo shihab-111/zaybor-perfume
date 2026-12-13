@@ -15,16 +15,16 @@
 }
 
 .pr-section {
-  --pr-page: rgba(20, 10, 14, 0.72);
+  --pr-page: transparent;
   --pr-ink: #FBF3F5;
-  --pr-muted: #B3929C;
-  --pr-dot: #6B0F2B;
+  --pr-muted: #D5BAC3;
+  --pr-dot: #D9A7B8;
 
   position: relative;
   width: 100%;
   height: clamp(560px, 86svh, 860px);
   overflow: hidden;
-  background: var(--pr-page);
+  background: transparent;
   color: var(--pr-ink);
   font-family: 'RingRoboto', Arial, sans-serif;
   font-weight: 700;
@@ -35,12 +35,10 @@
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   box-sizing: border-box;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .pr-section.is-light {
-  --pr-page: #FBF3F5;
+  --pr-page: transparent;
   --pr-ink: #4C0519;
   --pr-muted: #8C5A68;
   --pr-dot: #E4CBD3;
@@ -290,8 +288,8 @@
   min-width: 36px;
   padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--pr-ink) 22%, transparent) !important;
-  background: color-mix(in srgb, var(--pr-page) 65%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--pr-ink) 26%, transparent) !important;
+  background: rgba(20, 10, 14, 0.36) !important;
   backdrop-filter: blur(8px);
   display: inline-flex;
   align-items: center;
@@ -301,6 +299,9 @@
   letter-spacing: 0.06em;
   color: var(--pr-ink);
   transition: border-color 0.2s ease, background 0.2s ease;
+}
+.pr-section.is-light .pr-navBtn {
+  background: rgba(251, 243, 245, 0.72) !important;
 }
 .pr-navBtn:hover {
   border-color: var(--pr-ink) !important;

@@ -109,8 +109,8 @@ const PRINTS_DATA = [
 
 const START_INDEX = 2; // "03 / 14 DAMASK ROSE"
 
-const THEME_LIGHT = { page: '#FBF3F5', ink: '#4C0519', muted: '#8C5A68', dot: '#E4CBD3', pageRgb: [251 / 255, 243 / 255, 245 / 255], inkRgb: [76 / 255, 5 / 255, 25 / 255], dotRgb: [228 / 255, 203 / 255, 211 / 255] };
-const THEME_DARK = { page: '#140A0E', ink: '#FBF3F5', muted: '#B3929C', dot: '#6B0F2B', pageRgb: [20 / 255, 10 / 255, 14 / 255], inkRgb: [251 / 255, 243 / 255, 245 / 255], dotRgb: [107 / 255, 15 / 255, 43 / 255] };
+const THEME_LIGHT = { page: '#FBF3F5', pageAlpha: 0.94, ink: '#4C0519', muted: '#8C5A68', dot: '#E4CBD3', pageRgb: [251 / 255, 243 / 255, 245 / 255], inkRgb: [76 / 255, 5 / 255, 25 / 255], dotRgb: [228 / 255, 203 / 255, 211 / 255] };
+const THEME_DARK = { page: '#140A0E', pageAlpha: 0.0, ink: '#FBF3F5', muted: '#D5BAC3', dot: '#D9A7B8', pageRgb: [20 / 255, 10 / 255, 14 / 255], inkRgb: [251 / 255, 243 / 255, 245 / 255], dotRgb: [217 / 255, 167 / 255, 184 / 255] };
 
 // Cubic Bezier solver for x in [0,1]
 function cubicBezier(x1, y1, x2, y2) {
@@ -254,6 +254,16 @@ vec3 samplePageColor(vec2 px, vec3 oldCol, vec3 newCol, vec2 dropCenter, float d
   float r = dropE * maxR * (1.0 + 0.05 * (1.0 - dropE) * sin(3.0 * ang + timeSec * 1.4));
   float mask = 1.0 - smoothstep(r - 1.0, r + 1.0, dist);
   return mix(oldCol, newCol, mask);
+}
+float samplePageAlpha(vec2 px, float oldAlpha, float newAlpha, vec2 dropCenter, float dropE, float maxR, float timeSec) {
+  if (dropE <= 0.0001) return oldAlpha;
+  if (dropE >= 0.9999) return newAlpha;
+  vec2 dv = px - dropCenter;
+  float dist = length(dv);
+  float ang = atan(dv.y, dv.x);
+  float r = dropE * maxR * (1.0 + 0.05 * (1.0 - dropE) * sin(3.0 * ang + timeSec * 1.4));
+  float mask = 1.0 - smoothstep(r - 1.0, r + 1.0, dist);
+  return mix(oldAlpha, newAlpha, mask);
 }`;
 
 const BACKDROP_FS = `#version 300 es
@@ -262,6 +272,8 @@ in vec2 vPosPx;
 out vec4 fragColor;
 uniform vec3 uOldPage;
 uniform vec3 uNewPage;
+uniform float uOldPageAlpha;
+uniform float uNewPageAlpha;
 uniform vec2 uDropCenter;
 uniform float uDropE;
 uniform float uDropMaxR;
@@ -269,7 +281,8 @@ uniform float uTime;
 ${DROP_FN}
 void main() {
   vec3 col = samplePageColor(vPosPx, uOldPage, uNewPage, uDropCenter, uDropE, uDropMaxR, uTime);
-  fragColor = vec4(col, 1.0);
+  float alpha = samplePageAlpha(vPosPx, uOldPageAlpha, uNewPageAlpha, uDropCenter, uDropE, uDropMaxR, uTime);
+  fragColor = vec4(col * alpha, alpha);
 }`;
 
 const PRINT_VS = `#version 300 es
@@ -467,6 +480,8 @@ out vec4 fragColor;
 
 uniform vec3 uOldPage;
 uniform vec3 uNewPage;
+uniform float uOldPageAlpha;
+uniform float uNewPageAlpha;
 uniform vec3 uOldDot;
 uniform vec3 uNewDot;
 uniform vec3 uOldInk;
@@ -481,14 +496,16 @@ ${DROP_FN}
 
 void main() {
   vec3 pageCol = samplePageColor(vPx, uOldPage, uNewPage, uDropCenter, uDropE, uDropMaxR, uTime);
+  float pageAlpha = samplePageAlpha(vPx, uOldPageAlpha, uNewPageAlpha, uDropCenter, uDropE, uDropMaxR, uTime);
   if (vKind > 0.5) {
     vec3 dotCol = samplePageColor(vPx, uOldDot, uNewDot, uDropCenter, uDropE, uDropMaxR, uTime);
-    fragColor = vec4(mix(dotCol, pageCol, clamp(uVeil * vFarSide, 0.0, 1.0)), 1.0);
-  } else if (vKind > -0.5) {
+    float fade = clamp(uVeil * vFarSide, 0.0, 1.0);
+    float outAlpha = mix(1.0, pageAlpha, fade);
+    vec3 outRgb = mix(dotCol, pageCol * pageAlpha, fade);
+    fragColor = vec4(outRgb, outAlpha);
+  } else {
     vec3 inkCol = samplePageColor(vPx, uOldInk, uNewInk, uDropCenter, uDropE, uDropMaxR, uTime);
     fragColor = vec4(inkCol, 1.0);
-  } else {
-    fragColor = vec4(pageCol, 1.0);
   }
 }`;
 
@@ -534,7 +551,7 @@ export default function PerfumeRingPortfolio({ products = [] }) {
 
     reducedMotionRef.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+    const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
     if (!gl) {
       setWebglError(true);
       return;
@@ -1458,6 +1475,8 @@ export default function PerfumeRingPortfolio({ products = [] }) {
       res: gl.getUniformLocation(backdropProg, 'uRes'),
       oldPage: gl.getUniformLocation(backdropProg, 'uOldPage'),
       newPage: gl.getUniformLocation(backdropProg, 'uNewPage'),
+      oldPageAlpha: gl.getUniformLocation(backdropProg, 'uOldPageAlpha'),
+      newPageAlpha: gl.getUniformLocation(backdropProg, 'uNewPageAlpha'),
       dropCenter: gl.getUniformLocation(backdropProg, 'uDropCenter'),
       dropE: gl.getUniformLocation(backdropProg, 'uDropE'),
       dropMaxR: gl.getUniformLocation(backdropProg, 'uDropMaxR'),
@@ -1506,6 +1525,8 @@ export default function PerfumeRingPortfolio({ products = [] }) {
       res: gl.getUniformLocation(railProg, 'uRes'),
       oldPage: gl.getUniformLocation(railProg, 'uOldPage'),
       newPage: gl.getUniformLocation(railProg, 'uNewPage'),
+      oldPageAlpha: gl.getUniformLocation(railProg, 'uOldPageAlpha'),
+      newPageAlpha: gl.getUniformLocation(railProg, 'uNewPageAlpha'),
       oldDot: gl.getUniformLocation(railProg, 'uOldDot'),
       newDot: gl.getUniformLocation(railProg, 'uNewDot'),
       oldInk: gl.getUniformLocation(railProg, 'uOldInk'),
@@ -1797,20 +1818,27 @@ export default function PerfumeRingPortfolio({ products = [] }) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.frontFace(gl.CW);
       gl.disable(gl.CULL_FACE);
+      gl.disable(gl.BLEND);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-      // 1. Page backdrop (no depth)
-      gl.disable(gl.DEPTH_TEST);
-      gl.depthMask(false);
-      gl.useProgram(backdropProg);
-      gl.bindVertexArray(quadVao);
-      gl.uniform2f(uBackdrop.res, sim.W, sim.H);
-      gl.uniform3fv(uBackdrop.oldPage, sim.oldTheme.pageRgb);
-      gl.uniform3fv(uBackdrop.newPage, sim.newTheme.pageRgb);
-      gl.uniform2f(uBackdrop.dropCenter, sim.dropCenter[0], sim.dropCenter[1]);
-      gl.uniform1f(uBackdrop.dropE, dropE);
-      gl.uniform1f(uBackdrop.dropMaxR, sim.dropMaxR);
-      gl.uniform1f(uBackdrop.time, now);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      // 1. Page backdrop (transparent in dark mode; liquid drop fills in light mode)
+      if (sim.oldTheme.pageAlpha > 0 || sim.newTheme.pageAlpha > 0) {
+        gl.disable(gl.DEPTH_TEST);
+        gl.depthMask(false);
+        gl.useProgram(backdropProg);
+        gl.bindVertexArray(quadVao);
+        gl.uniform2f(uBackdrop.res, sim.W, sim.H);
+        gl.uniform3fv(uBackdrop.oldPage, sim.oldTheme.pageRgb);
+        gl.uniform3fv(uBackdrop.newPage, sim.newTheme.pageRgb);
+        gl.uniform1f(uBackdrop.oldPageAlpha, sim.oldTheme.pageAlpha);
+        gl.uniform1f(uBackdrop.newPageAlpha, sim.newTheme.pageAlpha);
+        gl.uniform2f(uBackdrop.dropCenter, sim.dropCenter[0], sim.dropCenter[1]);
+        gl.uniform1f(uBackdrop.dropE, dropE);
+        gl.uniform1f(uBackdrop.dropMaxR, sim.dropMaxR);
+        gl.uniform1f(uBackdrop.time, now);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      }
 
       // 2. Prints
       gl.enable(gl.DEPTH_TEST);
@@ -1922,8 +1950,8 @@ export default function PerfumeRingPortfolio({ products = [] }) {
       const dotRadius = dotSize * 0.5;
       const dotCenterY = 12.5 * sim.U;
 
-      // Estimate max floats needed (dots + marker)
-      let estFloats = 36;
+      // Estimate max floats needed (dots + 4-strip hollow marker)
+      let estFloats = 96;
       for (let i = 0; i < n; i++) {
         const it = sim.layout[i];
         const nextIt = sim.layout[(i + 1) % n];
@@ -1981,18 +2009,17 @@ export default function PerfumeRingPortfolio({ products = [] }) {
         }
       }
 
-      // Marker at front center
+      // Hollow center marker (4 border strips so center remains transparent)
       const mh = 8 * sim.U;
       const mi = 8 * sim.U - 3.5 * sim.U;
       const mZOuter = sim.R + 1.5;
-      const mZInner = sim.R + 2.5;
-      const pushQuad = (half, zPos, kindVal) => {
-        railPosArr[pPtr] = -half; railPosArr[pPtr + 1] = dotCenterY + half; railPosArr[pPtr + 2] = zPos;
-        railPosArr[pPtr + 3] = half; railPosArr[pPtr + 4] = dotCenterY + half; railPosArr[pPtr + 5] = zPos;
-        railPosArr[pPtr + 6] = half; railPosArr[pPtr + 7] = dotCenterY - half; railPosArr[pPtr + 8] = zPos;
-        railPosArr[pPtr + 9] = -half; railPosArr[pPtr + 10] = dotCenterY + half; railPosArr[pPtr + 11] = zPos;
-        railPosArr[pPtr + 12] = half; railPosArr[pPtr + 13] = dotCenterY - half; railPosArr[pPtr + 14] = zPos;
-        railPosArr[pPtr + 15] = -half; railPosArr[pPtr + 16] = dotCenterY - half; railPosArr[pPtr + 17] = zPos;
+      const pushRect = (x0, y0, x1, y1, zPos, kindVal) => {
+        railPosArr[pPtr] = x0; railPosArr[pPtr + 1] = y1; railPosArr[pPtr + 2] = zPos;
+        railPosArr[pPtr + 3] = x1; railPosArr[pPtr + 4] = y1; railPosArr[pPtr + 5] = zPos;
+        railPosArr[pPtr + 6] = x1; railPosArr[pPtr + 7] = y0; railPosArr[pPtr + 8] = zPos;
+        railPosArr[pPtr + 9] = x0; railPosArr[pPtr + 10] = y1; railPosArr[pPtr + 11] = zPos;
+        railPosArr[pPtr + 12] = x1; railPosArr[pPtr + 13] = y0; railPosArr[pPtr + 14] = zPos;
+        railPosArr[pPtr + 15] = x0; railPosArr[pPtr + 16] = y0; railPosArr[pPtr + 17] = zPos;
         for (let k = 0; k < 18; k += 3) {
           railHintArr[pPtr + k] = 0;
           railHintArr[pPtr + k + 1] = kindVal;
@@ -2000,9 +2027,13 @@ export default function PerfumeRingPortfolio({ products = [] }) {
         }
         pPtr += 18;
       };
-      pushQuad(mh, mZOuter, 0);
-      pushQuad(mi, mZInner, -1);
+      pushRect(-mh, dotCenterY + mi, mh, dotCenterY + mh, mZOuter, 0);
+      pushRect(-mh, dotCenterY - mh, mh, dotCenterY - mi, mZOuter, 0);
+      pushRect(-mh, dotCenterY - mi, -mi, dotCenterY + mi, mZOuter, 0);
+      pushRect(mi, dotCenterY - mi, mh, dotCenterY + mi, mZOuter, 0);
 
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.useProgram(railProg);
       gl.bindVertexArray(railVao);
       gl.bindBuffer(gl.ARRAY_BUFFER, railPosBuf);
@@ -2013,6 +2044,8 @@ export default function PerfumeRingPortfolio({ products = [] }) {
       gl.uniform2f(uRail.res, sim.W, sim.H);
       gl.uniform3fv(uRail.oldPage, sim.oldTheme.pageRgb);
       gl.uniform3fv(uRail.newPage, sim.newTheme.pageRgb);
+      gl.uniform1f(uRail.oldPageAlpha, sim.oldTheme.pageAlpha);
+      gl.uniform1f(uRail.newPageAlpha, sim.newTheme.pageAlpha);
       gl.uniform3fv(uRail.oldDot, sim.oldTheme.dotRgb);
       gl.uniform3fv(uRail.newDot, sim.newTheme.dotRgb);
       gl.uniform3fv(uRail.oldInk, sim.oldTheme.inkRgb);
@@ -2023,6 +2056,7 @@ export default function PerfumeRingPortfolio({ products = [] }) {
       gl.uniform1f(uRail.time, now);
       gl.uniform1f(uRail.veil, sim.veilB);
       gl.drawArrays(gl.TRIANGLES, 0, pPtr / 3);
+      gl.disable(gl.BLEND);
 
       // 4. Update DOM numbers overlay (using cached avoidRects — zero forced reflow)
       const avoidRects = sim.cachedAvoidRects;

@@ -86,6 +86,12 @@ app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/users', userRoutes);
 
+// Serve static files from root public/ (e.g. uploaded media in /assets/aistudio)
+const rootPublic = path.resolve(__dirname, '../../public');
+if (fs.existsSync(rootPublic)) {
+  app.use(express.static(rootPublic, { maxAge: '7d' }));
+}
+
 // Serve the built React app (single-host deployment)
 const clientDist = path.resolve(__dirname, '../../client/dist');
 if (fs.existsSync(clientDist)) {
