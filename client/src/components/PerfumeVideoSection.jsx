@@ -283,7 +283,7 @@ export default function PerfumeVideoSection() {
   };
 
   return (
-    <section ref={sectionRef} className="wrap mt-12 md:mt-16" aria-labelledby="scent-films-heading">
+    <section ref={sectionRef} data-reveal="left" className="wrap mt-12 md:mt-16" aria-labelledby="scent-films-heading">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2

@@ -1,14 +1,15 @@
 import { Routes, Route, Outlet, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
-import { useEffect, Suspense, lazy } from 'react';
+import { useEffect, useRef, Suspense, lazy } from 'react';
 
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import AmbientBackground from '@/components/AmbientBackground';
 import { RequireAuth, RequireAdmin } from '@/components/ProtectedRoute';
 
+import Home from '@/pages/Home';
+
 const AdminLayout = lazy(() => import('@/components/AdminLayout'));
-const Home = lazy(() => import('@/pages/Home'));
 const Shop = lazy(() => import('@/pages/Shop'));
 const ProductDetail = lazy(() => import('@/pages/ProductDetail'));
 const Cart = lazy(() => import('@/pages/Cart'));
@@ -27,9 +28,102 @@ const AdminCategories = lazy(() => import('@/pages/admin/AdminCategories'));
 const AdminBanners = lazy(() => import('@/pages/admin/AdminBanners'));
 const AdminCustomers = lazy(() => import('@/pages/admin/AdminCustomers'));
 
+function useScrollRevealLeft(containerRef) {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!root) return;
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const animated = new WeakSet();
+    const observed = new WeakSet();
+    let rafCheck = 0;
+
+    const animateIn = (el) => {
+      if (!el || animated.has(el)) return;
+      animated.add(el);
+      if (reducedMotion || typeof el.animate !== 'function') return;
+
+      const isMobile = window.innerWidth < 640;
+      const dist = isMobile ? -32 : -60;
+      const duration = isMobile ? 540 : 660;
+      el.animate(
+        [
+          { opacity: 0.08, transform: `translate3d(${dist}px, 0, 0)` },
+          { opacity: 1, transform: 'translate3d(0, 0, 0)' }
+        ],
+        { duration, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      );
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (let i = 0; i < entries.length; i++) {
+          const entry = entries[i];
+          if (entry.isIntersecting) {
+            io.unobserve(entry.target);
+            animateIn(entry.target);
+          }
+        }
+      },
+      { threshold: 0, rootMargin: '0px' }
+    );
+
+    const checkInView = () => {
+      rafCheck = 0;
+      const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+      const nodes = root.querySelectorAll('[data-reveal="left"]');
+      for (let i = 0; i < nodes.length; i++) {
+        const node = nodes[i];
+        if (animated.has(node)) continue;
+        const rect = node.getBoundingClientRect();
+        if (rect.top < vh * 0.98 && rect.bottom > 0) {
+          io.unobserve(node);
+          animateIn(node);
+        }
+      }
+    };
+
+    const scheduleCheck = () => {
+      if (!rafCheck) rafCheck = requestAnimationFrame(checkInView);
+    };
+
+    const scan = () => {
+      const nodes = root.querySelectorAll('[data-reveal="left"]');
+      for (let i = 0; i < nodes.length; i++) {
+        const node = nodes[i];
+        if (observed.has(node) || animated.has(node)) continue;
+        observed.add(node);
+        io.observe(node);
+      }
+      scheduleCheck();
+    };
+
+    scan();
+
+    const mo = new MutationObserver(() => scan());
+    mo.observe(root, { childList: true, subtree: true });
+
+    window.addEventListener('scroll', scheduleCheck, { passive: true });
+    window.addEventListener('resize', scheduleCheck, { passive: true });
+
+    return () => {
+      io.disconnect();
+      mo.disconnect();
+      if (rafCheck) cancelAnimationFrame(rafCheck);
+      window.removeEventListener('scroll', scheduleCheck);
+      window.removeEventListener('resize', scheduleCheck);
+    };
+  }, [containerRef, pathname]);
+}
+
 function StoreLayout() {
+  const layoutRef = useRef(null);
+  useScrollRevealLeft(layoutRef);
+
   return (
-    <div className="relative flex min-h-screen flex-col">
+    <div ref={layoutRef} className="relative flex min-h-screen flex-col">
       <AmbientBackground />
       <div className="relative z-10 flex min-h-screen flex-col">
         <Navbar />
@@ -42,7 +136,7 @@ function StoreLayout() {
 
 function ScrollToTop() {
   const { pathname } = useLocation();
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }, [pathname]);
   return null;
 }
 

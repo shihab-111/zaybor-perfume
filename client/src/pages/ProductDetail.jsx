@@ -148,7 +148,7 @@ export default function ProductDetail() {
       </div>
 
       {related.length > 0 && (
-        <section className="mt-12 md:mt-16">
+        <section data-reveal="left" className="mt-12 md:mt-16">
           <h2 className="text-2xl font-semibold">More from {product.category?.name}</h2>
           <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {related.map((p) => <ProductCard key={p._id} product={p} />)}

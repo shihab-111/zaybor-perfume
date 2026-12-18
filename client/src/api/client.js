@@ -22,4 +22,24 @@ api.interceptors.response.use(
   }
 );
 
+let categoriesPromise = null;
+let categoriesCache = null;
+
+export function getCategoriesCached() {
+  if (categoriesCache) return Promise.resolve(categoriesCache);
+  if (!categoriesPromise) {
+    categoriesPromise = api
+      .get('/categories')
+      .then((res) => {
+        categoriesCache = res.data.categories || [];
+        return categoriesCache;
+      })
+      .catch((err) => {
+        categoriesPromise = null;
+        throw err;
+      });
+  }
+  return categoriesPromise;
+}
+
 export default api;

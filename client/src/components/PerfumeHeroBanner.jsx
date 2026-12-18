@@ -1324,26 +1324,31 @@ export default function PerfumeHeroBanner({ products = [] }) {
 
         <div ref={bottleWrapRef} className="ph-bottleWrap ph-c">
           <div ref={bottleFloatRef} className="ph-bottleFloat">
-            {PERFUMES.map((p, i) => (
-              <div
-                key={p.num}
-                ref={(el) => (bottleLayerRefs.current[i] = el)}
-                className={`ph-bottleLayer ${i === idx ? 'is-active' : ''}`}
-              >
-                <div className="ph-flaconFrame">
-                  <img
-                    src={p.image}
-                    alt={p.name}
-                    loading={i === START_INDEX ? 'eager' : 'lazy'}
-                    decoding={i === START_INDEX ? 'sync' : 'async'}
-                    fetchPriority={i === START_INDEX ? 'high' : 'low'}
-                    referrerPolicy="no-referrer"
-                    className="ph-flaconImg"
-                    style={{ filter: p.filter }}
-                  />
+            {PERFUMES.map((p, i) => {
+              const shouldRenderImg = Math.abs(i - idx) <= 1 || i === START_INDEX;
+              return (
+                <div
+                  key={p.num}
+                  ref={(el) => (bottleLayerRefs.current[i] = el)}
+                  className={`ph-bottleLayer ${i === idx ? 'is-active' : ''}`}
+                >
+                  <div className="ph-flaconFrame">
+                    {shouldRenderImg && (
+                      <img
+                        src={p.image}
+                        alt={p.name}
+                        loading={i === START_INDEX || i === idx ? 'eager' : 'lazy'}
+                        decoding={i === START_INDEX ? 'sync' : 'async'}
+                        fetchpriority={i === START_INDEX ? 'high' : 'low'}
+                        referrerPolicy="no-referrer"
+                        className="ph-flaconImg"
+                        style={{ filter: p.filter }}
+                      />
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>

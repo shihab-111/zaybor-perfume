@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { Search, ShoppingBag, User, Menu, X, LayoutDashboard, Package, LogOut, Truck } from 'lucide-react';
 import Logo from './Logo';
-import api from '@/api/client';
+import { getCategoriesCached } from '@/api/client';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 
@@ -34,7 +34,7 @@ export default function Navbar() {
   const activeCategory = params.get('category');
 
   useEffect(() => {
-    api.get('/categories').then(({ data }) => setCategories(data.categories)).catch(() => {});
+    getCategoriesCached().then(setCategories).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -57,8 +57,15 @@ export default function Navbar() {
   }, [open]);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
-    onScroll();
+    let last = window.scrollY > 12;
+    setScrolled(last);
+    const onScroll = () => {
+      const next = window.scrollY > 12;
+      if (next !== last) {
+        last = next;
+        setScrolled(next);
+      }
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -161,23 +168,25 @@ export default function Navbar() {
         onPointerEnter={onHeaderPointerEnter}
         onPointerMove={onHeaderPointerMove}
         style={{
-          fontFamily: "'Manrope', system-ui, sans-serif",
+          fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
           textShadow: '0 1px 6px rgb(0 0 0 / 0.18)'
         }}
         className={`hdr-enter sticky top-0 z-40 w-full transition-[background-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           scrolled
-            ? 'bg-[#0a0507]/88 shadow-[0_12px_36px_rgba(0,0,0,0.42)] backdrop-blur-xl'
-            : 'bg-[#0a0507]/62 backdrop-blur-md'
+            ? 'bg-[#0a0507]/94 shadow-[0_12px_36px_rgba(0,0,0,0.42)] md:bg-[#0a0507]/88 md:backdrop-blur-xl'
+            : 'bg-[#0a0507]/82 md:bg-[#0a0507]/62 md:backdrop-blur-md'
         }`}
       >
         {/* Cursor-tracking glass specular wash */}
-        <div className="hdr-ambient pointer-events-none absolute inset-0" aria-hidden="true" />
+        <div className="hdr-ambient pointer-events-none absolute inset-0 hidden md:block" aria-hidden="true" />
 
-        {/* Animated prismatic hairline border along bottom edge */}
+        {/* GPU-composited prismatic hairline border along bottom edge */}
         <div
-          className="hdr-rim pointer-events-none absolute inset-x-0 bottom-0 h-px opacity-55"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-px overflow-hidden opacity-55"
           aria-hidden="true"
-        />
+        >
+          <div className="hdr-rim hdr-rim-bar" />
+        </div>
 
         <div className="relative mx-auto flex h-[58px] w-full max-w-[1680px] items-center justify-between gap-2 px-3 sm:px-4 md:h-[66px] md:px-6 lg:grid lg:h-[74px] lg:grid-cols-[1fr_auto_1fr] lg:gap-4 lg:px-10">
           {/* Left Zone: Drawer button + Animated Logo */}

@@ -17,8 +17,10 @@ export default function BrandEssenceSection() {
 
     const syncPlayback = () => {
       const video = videoRef.current;
+      const shouldPlay = inView && !document.hidden && !userPaused && !reducedMotion;
+      window.dispatchEvent(new CustomEvent('zaybor:video-priority', { detail: { id: 'brand-essence', active: shouldPlay } }));
       if (!video || reducedMotion || userPaused) return;
-      if (inView && !document.hidden) {
+      if (shouldPlay) {
         video.muted = true;
         video.defaultMuted = true;
         video.playsInline = true;
@@ -34,7 +36,7 @@ export default function BrandEssenceSection() {
         if (inView) setShouldLoad(true);
         syncPlayback();
       },
-      { rootMargin: '450px 0px', threshold: 0.01 }
+      { rootMargin: '260px 0px', threshold: 0.01 }
     );
     io.observe(section);
 
@@ -42,6 +44,7 @@ export default function BrandEssenceSection() {
     return () => {
       io.disconnect();
       document.removeEventListener('visibilitychange', syncPlayback);
+      window.dispatchEvent(new CustomEvent('zaybor:video-priority', { detail: { id: 'brand-essence', active: false } }));
     };
   }, [userPaused]);
 
@@ -50,6 +53,7 @@ export default function BrandEssenceSection() {
     if (!video || !shouldLoad) return;
     if (userPaused) {
       video.pause();
+      window.dispatchEvent(new CustomEvent('zaybor:video-priority', { detail: { id: 'brand-essence', active: false } }));
     } else if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       video.muted = true;
       video.defaultMuted = true;
@@ -59,7 +63,7 @@ export default function BrandEssenceSection() {
   }, [shouldLoad, userPaused]);
 
   return (
-    <section ref={sectionRef} className="wrap relative z-10 mt-8 sm:mt-10 md:mt-14">
+    <section ref={sectionRef} data-reveal="left" className="wrap relative z-10 mt-8 sm:mt-10 md:mt-14">
       <div className="relative flex min-h-[380px] w-full flex-col justify-end overflow-hidden rounded-[1.35rem] border border-white/14 bg-[#0A0507] shadow-soft sm:min-h-[450px] sm:rounded-[1.5rem] lg:min-h-[500px]">
         {/* Full-bleed campaign background video (loads smoothly as user approaches section) */}
         <video
@@ -69,6 +73,8 @@ export default function BrandEssenceSection() {
           loop
           muted
           playsInline
+          disablePictureInPicture
+          disableRemotePlayback
           preload="none"
           aria-hidden="true"
           className="absolute inset-0 h-full w-full object-cover object-center [transform:translate3d(0,0,0)]"

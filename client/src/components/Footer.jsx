@@ -52,8 +52,10 @@ export default function Footer() {
 
     const syncVideo = () => {
       const video = videoRef.current;
+      const shouldPlay = isInView && !document.hidden && !reducedMotion;
+      window.dispatchEvent(new CustomEvent('zaybor:video-priority', { detail: { id: 'footer-bg', active: shouldPlay } }));
       if (!video || reducedMotion) return;
-      if (isInView && !document.hidden) {
+      if (shouldPlay) {
         video.muted = true;
         video.defaultMuted = true;
         video.playsInline = true;
@@ -73,7 +75,7 @@ export default function Footer() {
         }
         syncVideo();
       },
-      { threshold: 0.01, rootMargin: '500px 0px' }
+      { threshold: 0.01, rootMargin: '280px 0px' }
     );
     io.observe(el);
 
@@ -83,6 +85,7 @@ export default function Footer() {
     return () => {
       io.disconnect();
       document.removeEventListener('visibilitychange', onVisChange);
+      window.dispatchEvent(new CustomEvent('zaybor:video-priority', { detail: { id: 'footer-bg', active: false } }));
     };
   }, []);
 
@@ -132,6 +135,8 @@ export default function Footer() {
           loop
           muted
           playsInline
+          disablePictureInPicture
+          disableRemotePlayback
           preload="none"
           className="h-full w-full object-cover object-[72%_32%] opacity-90 [transform:translate3d(0,0,0)] sm:object-[70%_34%] md:object-[68%_38%]"
         />
@@ -155,8 +160,9 @@ export default function Footer() {
         />
       </div>
 
-      {/* Main Container — compact, proportional height matching site footer size */}
-      <div className="wrap relative z-10 pt-6 sm:pt-8">
+      <div data-reveal="left" className="relative z-10">
+        {/* Main Container — compact, proportional height matching site footer size */}
+        <div className="wrap pt-6 sm:pt-8">
         {/* Compact Teaser CTA row */}
         <div className="flex flex-col justify-between gap-3 border-b border-white/20 pb-4 sm:pb-5 md:flex-row md:items-end">
           <div>
@@ -274,7 +280,8 @@ export default function Footer() {
               {ch === ' ' ? '\u00A0' : ch}
             </span>
           ))}
-        </p>
+          </p>
+        </div>
       </div>
     </footer>
   );

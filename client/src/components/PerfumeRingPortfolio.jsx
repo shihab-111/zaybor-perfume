@@ -790,7 +790,7 @@ export default function PerfumeRingPortfolio({ products = [] }) {
       sim.H = H;
       const tier = W / H <= 1.05 ? 'tall' : H <= 520 || W <= 860 ? 'short' : 'wide';
       const rawDpr = window.devicePixelRatio || 1;
-      const dpr = tier === 'tall' ? Math.min(1.5, rawDpr) : Math.min(1.75, rawDpr);
+      const dpr = tier === 'tall' ? Math.min(1.35, rawDpr) : Math.min(1.65, rawDpr);
       canvas.width = Math.max(1, Math.round(W * dpr));
       canvas.height = Math.max(1, Math.round(H * dpr));
       sim.tier = tier;
@@ -2236,6 +2236,7 @@ export default function PerfumeRingPortfolio({ products = [] }) {
   return (
     <section
       ref={sectionRef}
+      data-reveal="left"
       aria-label="3D Fragrance Archive Ring"
       className={`pr-section ${isDark ? '' : 'is-light'} ${openIndex !== null ? 'is-project-open' : ''}`}
     >

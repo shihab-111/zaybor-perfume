@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SlidersHorizontal, PackageSearch, X } from 'lucide-react';
-import api from '@/api/client';
+import api, { getCategoriesCached } from '@/api/client';
 import ProductCard from '@/components/ProductCard';
 import Spinner from '@/components/Spinner';
 import Empty from '@/components/Empty';
@@ -35,7 +35,7 @@ export default function Shop() {
   };
 
   useEffect(() => {
-    api.get('/categories').then(({ data }) => setCategories(data.categories)).catch(() => {});
+    getCategoriesCached().then(setCategories).catch(() => {});
   }, []);
 
   useEffect(() => {

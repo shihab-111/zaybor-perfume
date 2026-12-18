@@ -9,13 +9,13 @@ export default function AmbientBackground() {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reducedMotion) return;
 
-    // Defer ambient video fetch until after first paint so the Hero LCP image gets priority
+    // Defer ambient video fetch until after initial hero paint + fonts settle
     let timer = 0;
     if ('requestIdleCallback' in window) {
-      const id = window.requestIdleCallback(() => setLoadVideo(true), { timeout: 350 });
+      const id = window.requestIdleCallback(() => setLoadVideo(true), { timeout: 550 });
       return () => window.cancelIdleCallback(id);
     }
-    timer = window.setTimeout(() => setLoadVideo(true), 220);
+    timer = window.setTimeout(() => setLoadVideo(true), 420);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -27,18 +27,31 @@ export default function AmbientBackground() {
     video.muted = true;
     video.defaultMuted = true;
     video.playsInline = true;
+    const activePriorityIds = new Set();
 
     const syncPlayback = () => {
-      if (document.hidden) {
+      if (document.hidden || activePriorityIds.size > 0) {
         video.pause();
       } else {
         video.play().catch(() => {});
       }
     };
 
+    const onVideoPriority = (e) => {
+      const { id, active } = e.detail || {};
+      if (!id) return;
+      if (active) activePriorityIds.add(id);
+      else activePriorityIds.delete(id);
+      syncPlayback();
+    };
+
     syncPlayback();
     document.addEventListener('visibilitychange', syncPlayback);
-    return () => document.removeEventListener('visibilitychange', syncPlayback);
+    window.addEventListener('zaybor:video-priority', onVideoPriority);
+    return () => {
+      document.removeEventListener('visibilitychange', syncPlayback);
+      window.removeEventListener('zaybor:video-priority', onVideoPriority);
+    };
   }, [loadVideo]);
 
   return (
@@ -53,6 +66,8 @@ export default function AmbientBackground() {
         loop
         muted
         playsInline
+        disablePictureInPicture
+        disableRemotePlayback
         preload="none"
         onPlaying={() => setReady(true)}
         className={`h-full w-full object-cover object-center transition-opacity duration-700 [transform:translate3d(0,0,0)] ${ready ? 'opacity-75' : 'opacity-0'}`}

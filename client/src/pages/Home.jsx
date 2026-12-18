@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import api from '@/api/client';
+import api, { getCategoriesCached } from '@/api/client';
 import ProductCard from '@/components/ProductCard';
 import PerfumeHeroBanner from '@/components/PerfumeHeroBanner';
 import BrandEssenceSection from '@/components/BrandEssenceSection';
@@ -9,6 +9,7 @@ import { imgSrc } from '@/lib/format';
 
 const PerfumeRingPortfolio = lazy(() => import('@/components/PerfumeRingPortfolio'));
 const PerfumeVideoSection = lazy(() => import('@/components/PerfumeVideoSection'));
+const CustomerReviewSection = lazy(() => import('@/components/CustomerReviewSection'));
 
 export default function Home() {
   const [allProducts, setAllProducts] = useState([]);
@@ -18,12 +19,12 @@ export default function Home() {
 
   useEffect(() => {
     Promise.all([
-      api.get('/categories'),
+      getCategoriesCached(),
       api.get('/products?sort=newest&limit=8'),
       api.get('/products?limit=24')
     ])
-      .then(([c, n, all]) => {
-        setCategories(c.data.categories);
+      .then(([cats, n, all]) => {
+        setCategories(cats);
         setFresh(n.data.products);
         setAllProducts(all.data.products);
       })
@@ -52,7 +53,7 @@ export default function Home() {
       ) : null}
 
       {/* ---------- Categories ---------- */}
-      <section id="collections" className="wrap mt-10 scroll-mt-24 md:mt-16">
+      <section id="collections" data-reveal="left" className="wrap mt-10 scroll-mt-24 md:mt-16">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="font-display text-[clamp(1.65rem,3vw,2.6rem)] font-semibold">Shop by scent family</h2>
@@ -94,13 +95,18 @@ export default function Home() {
 
       {/* ---------- New arrivals ---------- */}
       {fresh.length > 0 && (
-        <section className="wrap mt-12 md:mt-16">
+        <section data-reveal="left" className="wrap mt-12 md:mt-16">
           <h2 className="font-display text-[clamp(1.65rem,3vw,2.6rem)] font-semibold">New releases</h2>
           <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-7 sm:gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {fresh.slice(0, 5).map((p) => <ProductCard key={p._id} product={p} />)}
           </div>
         </section>
       )}
+
+      {/* ---------- Animated Customer Reviews (right before Footer) ---------- */}
+      <Suspense fallback={<div className="wrap mt-12 h-[340px] md:mt-16" aria-hidden="true" />}>
+        <CustomerReviewSection />
+      </Suspense>
     </div>
   );
 }
