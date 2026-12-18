@@ -36,73 +36,146 @@ function useScrollRevealLeft(containerRef) {
     if (!root) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const animated = new WeakSet();
-    const observed = new WeakSet();
-    let rafCheck = 0;
+    const primed = new WeakSet();
+    const revealed = new WeakSet();
+    const timers = new Set();
+    let rafId = 0;
 
-    const animateIn = (el) => {
-      if (!el || animated.has(el)) return;
-      animated.add(el);
-      if (reducedMotion || typeof el.animate !== 'function') return;
+    const getOffset = () => (window.innerWidth < 640 ? -48 : -84);
+    const getDuration = () => (window.innerWidth < 640 ? 620 : 760);
 
-      const isMobile = window.innerWidth < 640;
-      const dist = isMobile ? -32 : -60;
-      const duration = isMobile ? 540 : 660;
-      el.animate(
-        [
-          { opacity: 0.08, transform: `translate3d(${dist}px, 0, 0)` },
-          { opacity: 1, transform: 'translate3d(0, 0, 0)' }
-        ],
-        { duration, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-      );
+    const clearInline = (el) => {
+      if (!el) return;
+      el.style.opacity = '';
+      el.style.transform = '';
+      el.style.transition = '';
+      el.style.willChange = '';
+    };
+
+    const reveal = (el, immediate = false) => {
+      if (!el || revealed.has(el)) return;
+      revealed.add(el);
+
+      if (reducedMotion || immediate) {
+        clearInline(el);
+        return;
+      }
+
+      if (primed.has(el)) {
+        const dur = getDuration();
+        el.style.transition = `opacity ${Math.round(dur * 0.85)}ms cubic-bezier(0.22, 1, 0.36, 1), transform ${dur}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+        // Next frame guarantees browser commits starting offscreen transform before interpolating
+        requestAnimationFrame(() => {
+          el.style.opacity = '1';
+          el.style.transform = 'translate3d(0, 0, 0)';
+        });
+
+        const cleanup = () => clearInline(el);
+        const onEnd = (e) => {
+          if (e.target === el && e.propertyName === 'transform') {
+            el.removeEventListener('transitionend', onEnd);
+            cleanup();
+          }
+        };
+        el.addEventListener('transitionend', onEnd);
+        const t = window.setTimeout(() => {
+          el.removeEventListener('transitionend', onEnd);
+          cleanup();
+        }, dur + 140);
+        timers.add(t);
+      } else if (typeof el.animate === 'function') {
+        const dist = getOffset();
+        const dur = getDuration();
+        el.style.willChange = 'transform, opacity';
+        const anim = el.animate(
+          [
+            { opacity: 0, transform: `translate3d(${dist}px, 0, 0)` },
+            { opacity: 1, transform: 'translate3d(0, 0, 0)' }
+          ],
+          { duration: dur, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+        anim.onfinish = () => clearInline(el);
+      }
+    };
+
+    const checkVisible = () => {
+      rafId = 0;
+      const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+      const triggerY = vh * 0.92;
+      const nodes = root.querySelectorAll('[data-reveal="left"]');
+
+      for (let i = 0; i < nodes.length; i++) {
+        const node = nodes[i];
+        if (revealed.has(node)) continue;
+        const rect = node.getBoundingClientRect();
+
+        // Already scrolled past top of viewport -> ensure visible immediately
+        if (rect.bottom <= 0) {
+          io.unobserve(node);
+          reveal(node, true);
+          continue;
+        }
+
+        // Entered viewport cleanly from below -> animate smoothly from left
+        if (rect.top <= triggerY) {
+          io.unobserve(node);
+          reveal(node, false);
+        }
+      }
+    };
+
+    const scheduleCheck = () => {
+      if (!rafId) rafId = requestAnimationFrame(checkVisible);
     };
 
     const io = new IntersectionObserver(
       (entries) => {
         for (let i = 0; i < entries.length; i++) {
           const entry = entries[i];
-          if (entry.isIntersecting) {
+          if (entry.isIntersecting || entry.boundingClientRect.bottom <= 0) {
             io.unobserve(entry.target);
-            animateIn(entry.target);
+            reveal(entry.target, entry.boundingClientRect.bottom <= 0);
           }
         }
       },
-      { threshold: 0, rootMargin: '0px' }
+      { threshold: 0.01, rootMargin: '0px 0px -8% 0px' }
     );
 
-    const checkInView = () => {
-      rafCheck = 0;
+    const scan = (isInitial = false) => {
       const vh = window.innerHeight || document.documentElement.clientHeight || 800;
       const nodes = root.querySelectorAll('[data-reveal="left"]');
+
       for (let i = 0; i < nodes.length; i++) {
         const node = nodes[i];
-        if (animated.has(node)) continue;
+        if (revealed.has(node) || primed.has(node)) continue;
+
         const rect = node.getBoundingClientRect();
-        if (rect.top < vh * 0.98 && rect.bottom > 0) {
-          io.unobserve(node);
-          animateIn(node);
+        if (reducedMotion || rect.bottom <= 0) {
+          revealed.add(node);
+          clearInline(node);
+          continue;
+        }
+
+        if (rect.top <= vh * 0.92) {
+          // Initial load items already inside viewport stay visible; lazily mounted visible sections glide in
+          reveal(node, isInitial);
+        } else {
+          // Safely below fold -> prime starting left offset smoothly before it enters view
+          primed.add(node);
+          node.style.opacity = '0';
+          node.style.transform = `translate3d(${getOffset()}px, 0, 0)`;
+          node.style.willChange = 'transform, opacity';
+          io.observe(node);
         }
       }
     };
 
-    const scheduleCheck = () => {
-      if (!rafCheck) rafCheck = requestAnimationFrame(checkInView);
-    };
+    scan(true);
 
-    const scan = () => {
-      const nodes = root.querySelectorAll('[data-reveal="left"]');
-      for (let i = 0; i < nodes.length; i++) {
-        const node = nodes[i];
-        if (observed.has(node) || animated.has(node)) continue;
-        observed.add(node);
-        io.observe(node);
-      }
+    const mo = new MutationObserver(() => {
+      scan(false);
       scheduleCheck();
-    };
-
-    scan();
-
-    const mo = new MutationObserver(() => scan());
+    });
     mo.observe(root, { childList: true, subtree: true });
 
     window.addEventListener('scroll', scheduleCheck, { passive: true });
@@ -111,9 +184,11 @@ function useScrollRevealLeft(containerRef) {
     return () => {
       io.disconnect();
       mo.disconnect();
-      if (rafCheck) cancelAnimationFrame(rafCheck);
+      if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', scheduleCheck);
       window.removeEventListener('resize', scheduleCheck);
+      timers.forEach((t) => window.clearTimeout(t));
+      root.querySelectorAll('[data-reveal="left"]').forEach(clearInline);
     };
   }, [containerRef, pathname]);
 }
@@ -127,7 +202,7 @@ function StoreLayout() {
       <AmbientBackground />
       <div className="relative z-10 flex min-h-screen flex-col">
         <Navbar />
-        <main className="flex-1"><Outlet /></main>
+        <main className="flex-1 overflow-x-clip"><Outlet /></main>
         <Footer />
       </div>
     </div>
