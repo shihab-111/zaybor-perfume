@@ -35,160 +35,182 @@ function useScrollRevealLeft(containerRef) {
     const root = containerRef.current;
     if (!root) return;
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const primed = new WeakSet();
-    const revealed = new WeakSet();
-    const timers = new Set();
-    let rafId = 0;
-
-    const getOffset = () => (window.innerWidth < 640 ? -48 : -84);
-    const getDuration = () => (window.innerWidth < 640 ? 620 : 760);
-
-    const clearInline = (el) => {
+    const getNodes = () => root.querySelectorAll('[data-reveal="left"]');
+    const clearNode = (el) => {
       if (!el) return;
+      el.classList.remove('reveal-pending', 'reveal-in');
       el.style.opacity = '';
       el.style.transform = '';
       el.style.transition = '';
       el.style.willChange = '';
     };
 
-    const reveal = (el, immediate = false) => {
-      if (!el || revealed.has(el)) return;
-      revealed.add(el);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) {
+      getNodes().forEach(clearNode);
+      return;
+    }
 
-      if (reducedMotion || immediate) {
-        clearInline(el);
-        return;
+    // Track state per element: 'pending' | 'animating' | 'done'
+    const states = new WeakMap();
+    const timers = new WeakMap();
+    const pendingRafs = new WeakMap();
+    let scrollRaf = 0;
+
+    const getDuration = () => (window.innerWidth < 640 ? 680 : 820);
+
+    const cancelPending = (el) => {
+      const t = timers.get(el);
+      if (t) {
+        window.clearTimeout(t);
+        timers.delete(el);
       }
+      const r = pendingRafs.get(el);
+      if (r) {
+        cancelAnimationFrame(r);
+        pendingRafs.delete(el);
+      }
+    };
 
-      if (primed.has(el)) {
-        const dur = getDuration();
-        el.style.transition = `opacity ${Math.round(dur * 0.85)}ms cubic-bezier(0.22, 1, 0.36, 1), transform ${dur}ms cubic-bezier(0.22, 1, 0.36, 1)`;
-        // Next frame guarantees browser commits starting offscreen transform before interpolating
-        requestAnimationFrame(() => {
-          el.style.opacity = '1';
-          el.style.transform = 'translate3d(0, 0, 0)';
-        });
+    const markDone = (el) => {
+      cancelPending(el);
+      clearNode(el);
+      states.set(el, 'done');
+    };
 
-        const cleanup = () => clearInline(el);
-        const onEnd = (e) => {
-          if (e.target === el && e.propertyName === 'transform') {
-            el.removeEventListener('transitionend', onEnd);
-            cleanup();
-          }
+    const prime = (el) => {
+      if (states.get(el) === 'pending') return;
+      cancelPending(el);
+      el.classList.remove('reveal-in');
+      el.classList.add('reveal-pending');
+      states.set(el, 'pending');
+    };
+
+    const startReveal = (el, needsPaintFrame = false) => {
+      const state = states.get(el);
+      if (state === 'animating' || state === 'done') return;
+
+      cancelPending(el);
+      states.set(el, 'animating');
+
+      const run = () => {
+        // Confirm element is still marked animating before triggering transition
+        if (states.get(el) !== 'animating') return;
+
+        el.classList.remove('reveal-pending');
+        el.classList.add('reveal-in');
+
+        const finish = (e) => {
+          if (e && (e.target !== el || e.propertyName !== 'transform')) return;
+          el.removeEventListener('transitionend', finish);
+          if (states.get(el) === 'animating') markDone(el);
         };
-        el.addEventListener('transitionend', onEnd);
+        el.addEventListener('transitionend', finish);
+
         const t = window.setTimeout(() => {
-          el.removeEventListener('transitionend', onEnd);
-          cleanup();
-        }, dur + 140);
-        timers.add(t);
-      } else if (typeof el.animate === 'function') {
-        const dist = getOffset();
-        const dur = getDuration();
-        el.style.willChange = 'transform, opacity';
-        const anim = el.animate(
-          [
-            { opacity: 0, transform: `translate3d(${dist}px, 0, 0)` },
-            { opacity: 1, transform: 'translate3d(0, 0, 0)' }
-          ],
-          { duration: dur, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-        );
-        anim.onfinish = () => clearInline(el);
+          el.removeEventListener('transitionend', finish);
+          if (states.get(el) === 'animating') markDone(el);
+        }, getDuration() + 140);
+        timers.set(el, t);
+      };
+
+      if (needsPaintFrame) {
+        el.classList.remove('reveal-in');
+        el.classList.add('reveal-pending');
+        // Commit initial offscreen transform in the browser before transitioning
+        void el.offsetWidth;
+        const r1 = requestAnimationFrame(() => {
+          const r2 = requestAnimationFrame(run);
+          pendingRafs.set(el, r2);
+        });
+        pendingRafs.set(el, r1);
+      } else {
+        // Ensure pending class style was flushed before swapping to reveal-in
+        void el.offsetWidth;
+        run();
       }
     };
 
-    const checkVisible = () => {
-      rafId = 0;
+    const evaluate = (isInitial = false) => {
+      scrollRaf = 0;
       const vh = window.innerHeight || document.documentElement.clientHeight || 800;
-      const triggerY = vh * 0.92;
-      const nodes = root.querySelectorAll('[data-reveal="left"]');
+      const scrollY = window.scrollY || document.documentElement.scrollTop || 0;
+      const docHeight = Math.max(
+        document.body.scrollHeight,
+        document.documentElement.scrollHeight
+      );
+      const atBottom = scrollY + vh >= docHeight - 28;
+      const triggerY = vh * 0.86;
+      const rearmY = vh + 110;
+      const nodes = getNodes();
 
       for (let i = 0; i < nodes.length; i++) {
-        const node = nodes[i];
-        if (revealed.has(node)) continue;
-        const rect = node.getBoundingClientRect();
+        const el = nodes[i];
+        const state = states.get(el);
+        const rect = el.getBoundingClientRect();
 
-        // Already scrolled past top of viewport -> ensure visible immediately
+        // Already scrolled past the top of viewport -> ensure crisp visible state
         if (rect.bottom <= 0) {
-          io.unobserve(node);
-          reveal(node, true);
+          if (state !== 'done') markDone(el);
           continue;
         }
 
-        // Entered viewport cleanly from below -> animate smoothly from left
-        if (rect.top <= triggerY) {
-          io.unobserve(node);
-          reveal(node, false);
+        // Far below the viewport -> prime (or re-arm when scrolling back up) so next scroll replays smoothly
+        if (rect.top > rearmY) {
+          if (state !== 'pending') prime(el);
+          continue;
         }
-      }
-    };
 
-    const scheduleCheck = () => {
-      if (!rafId) rafId = requestAnimationFrame(checkVisible);
-    };
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (let i = 0; i < entries.length; i++) {
-          const entry = entries[i];
-          if (entry.isIntersecting || entry.boundingClientRect.bottom <= 0) {
-            io.unobserve(entry.target);
-            reveal(entry.target, entry.boundingClientRect.bottom <= 0);
+        // Entering viewport cleanly from below (or at bottom of page so Footer never stays hidden)
+        if (rect.top <= triggerY || atBottom) {
+          if (state === 'pending') {
+            startReveal(el, false);
+          } else if (!state) {
+            if (isInitial && rect.top < vh * 0.55) {
+              markDone(el);
+            } else {
+              startReveal(el, true);
+            }
           }
-        }
-      },
-      { threshold: 0.01, rootMargin: '0px 0px -8% 0px' }
-    );
-
-    const scan = (isInitial = false) => {
-      const vh = window.innerHeight || document.documentElement.clientHeight || 800;
-      const nodes = root.querySelectorAll('[data-reveal="left"]');
-
-      for (let i = 0; i < nodes.length; i++) {
-        const node = nodes[i];
-        if (revealed.has(node) || primed.has(node)) continue;
-
-        const rect = node.getBoundingClientRect();
-        if (reducedMotion || rect.bottom <= 0) {
-          revealed.add(node);
-          clearInline(node);
           continue;
         }
 
-        if (rect.top <= vh * 0.92) {
-          // Initial load items already inside viewport stay visible; lazily mounted visible sections glide in
-          reveal(node, isInitial);
-        } else {
-          // Safely below fold -> prime starting left offset smoothly before it enters view
-          primed.add(node);
-          node.style.opacity = '0';
-          node.style.transform = `translate3d(${getOffset()}px, 0, 0)`;
-          node.style.willChange = 'transform, opacity';
-          io.observe(node);
+        // Between triggerY and rearmY -> wait primed right below threshold so slide starts inside view
+        if (!state) {
+          prime(el);
         }
       }
     };
 
-    scan(true);
+    const scheduleEval = () => {
+      if (!scrollRaf) scrollRaf = requestAnimationFrame(() => evaluate(false));
+    };
 
-    const mo = new MutationObserver(() => {
-      scan(false);
-      scheduleCheck();
-    });
+    // Initial synchronous setup for first paint
+    evaluate(true);
+
+    // Re-evaluate as images/fonts/lazy sections load and shift layout heights
+    const mo = new MutationObserver(scheduleEval);
     mo.observe(root, { childList: true, subtree: true });
 
-    window.addEventListener('scroll', scheduleCheck, { passive: true });
-    window.addEventListener('resize', scheduleCheck, { passive: true });
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(scheduleEval) : null;
+    if (ro) ro.observe(root);
+
+    window.addEventListener('scroll', scheduleEval, { passive: true });
+    window.addEventListener('resize', scheduleEval, { passive: true });
+    window.addEventListener('load', scheduleEval, { passive: true });
 
     return () => {
-      io.disconnect();
       mo.disconnect();
-      if (rafId) cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', scheduleCheck);
-      window.removeEventListener('resize', scheduleCheck);
-      timers.forEach((t) => window.clearTimeout(t));
-      root.querySelectorAll('[data-reveal="left"]').forEach(clearInline);
+      if (ro) ro.disconnect();
+      if (scrollRaf) cancelAnimationFrame(scrollRaf);
+      window.removeEventListener('scroll', scheduleEval);
+      window.removeEventListener('resize', scheduleEval);
+      window.removeEventListener('load', scheduleEval);
+      getNodes().forEach((el) => {
+        cancelPending(el);
+        clearNode(el);
+      });
     };
   }, [containerRef, pathname]);
 }

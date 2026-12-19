@@ -50,11 +50,11 @@
 
 /* ---- Animated Cinematic Glass Header ---- */
 @keyframes hdrEnter {
-  from { opacity: 0; transform: translate3d(0, -10px, 0); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+  from { opacity: 0; transform: translate3d(0, -8px, 0); }
+  to   { opacity: 1; transform: none; }
 }
 .hdr-enter {
-  animation: hdrEnter 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: hdrEnter 460ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes hdrRimGlide {
@@ -196,4 +196,39 @@
 @media (prefers-reduced-motion: reduce) {
   .ftr-wave-char,
   .ftr-giant-ch { transition: none !important; opacity: 1 !important; transform: none !important; }
+  [data-reveal='left'].reveal-pending,
+  [data-reveal='left'].reveal-in {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    pointer-events: auto !important;
+  }
+}
+
+/* ---- Smooth Scroll-From-Left Section Reveal ---- */
+[data-reveal='left'].reveal-pending {
+  opacity: 0;
+  transform: translate3d(-44px, 0, 0);
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  pointer-events: none;
+}
+[data-reveal='left'].reveal-in {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  transition:
+    transform 680ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 460ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (min-width: 640px) {
+  [data-reveal='left'].reveal-pending {
+    transform: translate3d(-72px, 0, 0);
+  }
+  [data-reveal='left'].reveal-in {
+    transition:
+      transform 820ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 560ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
 }

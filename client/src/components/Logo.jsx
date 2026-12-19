@@ -4,7 +4,7 @@ export default function Logo({ compact = false, light = false }) {
   return (
     <Link
       to="/"
-      className="group relative flex shrink-0 items-center gap-1.5 sm:gap-2.5"
+      className="group relative flex min-w-0 items-center gap-1.5 sm:gap-2.5"
       aria-label="Zaybor Perfume home"
     >
       <span className="relative shrink-0 overflow-hidden rounded-md border border-white/25 shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 group-hover:border-white/70 group-hover:shadow-[0_0_16px_rgba(253,164,175,0.35)]">
@@ -17,12 +17,12 @@ export default function Logo({ compact = false, light = false }) {
       </span>
       {!compact && (
         <span
-          className={`relative whitespace-nowrap font-display text-[15px] font-semibold leading-none tracking-[-0.02em] transition-colors duration-300 sm:text-xl ${
+          className={`relative truncate whitespace-nowrap font-display text-[17px] font-semibold leading-none tracking-[-0.02em] transition-colors duration-300 sm:text-xl ${
             light ? 'text-white' : 'text-ink'
           }`}
         >
           Zaybor
-          <span className="text-leaf transition-colors duration-300 group-hover:text-rose-300 max-[350px]:hidden">
+          <span className="hidden text-leaf transition-colors duration-300 group-hover:text-rose-300 min-[420px]:inline">
             {' '}Perfume
           </span>
           <span

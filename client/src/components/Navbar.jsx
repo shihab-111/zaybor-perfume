@@ -38,6 +38,11 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
+    setMobileSearch(false);
+    setDesktopSearch(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
     if (mobileSearch) {
       const t = setTimeout(() => mobileInputRef.current?.focus(), 110);
       return () => clearTimeout(t);
@@ -171,10 +176,10 @@ export default function Navbar() {
           fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
           textShadow: '0 1px 6px rgb(0 0 0 / 0.18)'
         }}
-        className={`hdr-enter sticky top-0 z-40 w-full transition-[background-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`hdr-enter sticky top-0 z-40 w-full pt-[env(safe-area-inset-top)] transition-[background-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           scrolled
-            ? 'bg-[#0a0507]/94 shadow-[0_12px_36px_rgba(0,0,0,0.42)] md:bg-[#0a0507]/88 md:backdrop-blur-xl'
-            : 'bg-[#0a0507]/82 md:bg-[#0a0507]/62 md:backdrop-blur-md'
+            ? 'bg-[#0a0507]/95 shadow-[0_12px_36px_rgba(0,0,0,0.45)] md:bg-[#0a0507]/90 md:backdrop-blur-xl'
+            : 'bg-[#0a0507]/85 md:bg-[#0a0507]/65 md:backdrop-blur-md'
         }`}
       >
         {/* Cursor-tracking glass specular wash */}
@@ -190,7 +195,7 @@ export default function Navbar() {
 
         <div className="relative mx-auto flex h-[58px] w-full max-w-[1680px] items-center justify-between gap-2 px-3 sm:px-4 md:h-[66px] md:px-6 lg:grid lg:h-[74px] lg:grid-cols-[1fr_auto_1fr] lg:gap-4 lg:px-10">
           {/* Left Zone: Drawer button + Animated Logo */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-3 lg:justify-self-start">
+          <div className="flex min-w-0 shrink items-center gap-2 sm:gap-3 lg:shrink-0 lg:justify-self-start">
             <button
               type="button"
               className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/25 text-white/90 transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] active:scale-95 sm:h-9 sm:w-9 lg:hidden"
@@ -205,7 +210,7 @@ export default function Navbar() {
 
           {/* Middle Zone: Centered Frosted Glass Pill Navigation on PC */}
           <div className="hidden min-w-0 items-center justify-center md:flex lg:justify-self-center">
-            <span className="whitespace-nowrap text-[14px] leading-[1.2] tracking-[-0.04em] text-white/80 lg:hidden">
+            <span className="truncate px-2 whitespace-nowrap text-[14px] leading-[1.2] tracking-[-0.04em] text-white/80 lg:hidden">
               Artisanal Extraits &amp; Aged Oud
             </span>
 
@@ -350,12 +355,12 @@ export default function Navbar() {
                   type="button"
                   onClick={() => setMenu((m) => !m)}
                   onBlur={() => setTimeout(() => setMenu(false), 150)}
-                  className="hdr-cta relative flex h-8 items-center gap-1.5 rounded-full border border-white/75 bg-transparent pl-1 pr-2.5 text-[12.5px] tracking-[-0.04em] text-white transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] hover:[text-shadow:none] active:scale-95 sm:h-9 sm:gap-2 sm:pl-1.5 sm:pr-3 sm:text-[13px] md:text-[14px] lg:h-[38px] lg:pr-4 lg:text-[16px]"
+                  className="hdr-cta relative flex h-8 items-center gap-1.5 rounded-full border border-white/75 bg-transparent px-1 text-[12.5px] tracking-[-0.04em] text-white transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] hover:[text-shadow:none] active:scale-95 sm:h-9 sm:gap-2 sm:pl-1.5 sm:pr-3 sm:text-[13px] md:text-[14px] lg:h-[38px] lg:pr-4 lg:text-[16px]"
                 >
-                  <span className="grid h-6 w-6 place-items-center rounded-full bg-leaf text-[11px] font-semibold text-white">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-leaf text-[11px] font-semibold text-white">
                     {user.name.charAt(0).toUpperCase()}
                   </span>
-                  <span className="hidden sm:inline">{user.name.split(' ')[0]}</span>
+                  <span className="hidden max-w-[84px] truncate sm:inline">{user.name.split(' ')[0]}</span>
                 </button>
                 {menu && (
                   <div className="card absolute right-0 z-50 mt-2 w-52 overflow-hidden p-1.5 [text-shadow:none]">
@@ -395,7 +400,7 @@ export default function Navbar() {
             ) : (
               <Link
                 to="/login"
-                className="hdr-cta relative inline-flex h-8 min-w-[66px] shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-white/75 bg-transparent px-3 text-[12.5px] font-normal leading-[1.2] tracking-[-0.04em] text-white transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] hover:[text-shadow:none] focus-visible:border-white focus-visible:bg-white focus-visible:text-[#0b1a26] active:scale-95 sm:h-9 sm:min-w-[84px] sm:px-4 sm:text-[13px] md:min-w-[112px] md:text-[14px] lg:h-[38px] lg:min-w-[140px] lg:text-[16px]"
+                className="hdr-cta relative inline-flex h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-white/75 bg-transparent px-3 text-[12px] font-normal leading-[1.2] tracking-[-0.03em] text-white transition-[color,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white hover:bg-white hover:text-[#0b1a26] hover:[text-shadow:none] focus-visible:border-white focus-visible:bg-white focus-visible:text-[#0b1a26] active:scale-95 sm:h-9 sm:min-w-[84px] sm:px-4 sm:text-[13px] md:min-w-[112px] md:text-[14px] lg:h-[38px] lg:min-w-[140px] lg:text-[16px]"
               >
                 Sign in
               </Link>
